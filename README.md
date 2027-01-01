@@ -78,6 +78,12 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - Page **Avancé → Diagnostic des plantages** : lit `crash-reports/` et `logs/latest.log` (Forge, NeoForge, Fabric, Paper, Vanilla) et explique la cause probable : mémoire, mauvaise version de Java, port occupé, EULA, dépendance manquante, Mixin, monde corrompu, serveur figé, mod incompatible…
 - Propose, **après confirmation et serveur arrêté**, de désactiver un mod suspect (`.jar` → `.jar.disabled`, réversible). Le lien mod → fichier se fait par **nom de fichier** : c'est une piste, pas une certitude.
 
+### 🔐 Profils ServerHome (Administrateur / Modérateur)
+- Page **Avancé → Profils ServerHome** (réservée aux administrateurs) : créer, supprimer, changer le mot de passe ou le rôle d'un profil. Les profils sont enregistrés **sur le serveur Ubuntu** (`ServerHomeData/profiles.json`, mode 600), donc partagés entre vos PC ; mots de passe stockés en **PBKDF2-SHA256 salé**, jamais en clair.
+- Tant qu'aucun profil n'existe, rien ne change. Dès qu'il y en a un, ServerHome demande un profil après la connexion SSH (5 essais, puis fermeture). Un fichier illisible **refuse l'accès** au lieu de l'ouvrir.
+- **Modérateur** : console, démarrer/arrêter/redémarrer, joueurs, kick/ban, inventaires. **Administrateur** : tout le reste (paramètres et RAM, installations, mods, sauvegardes, téléchargement du monde, création/suppression de serveurs, alertes, profils). Toujours au moins un administrateur.
+- **Limite** : les profils sont appliqués **dans ServerHome seulement** ; quiconque connaît le mot de passe SSH peut les contourner avec un autre client SSH (et l'application Android ne les applique pas encore). Mot de passe administrateur perdu : supprimer `profiles.json` en SSH. Non utilisés en mode local.
+
 ### 📱 Application Android (télécommande)
 Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
@@ -126,7 +132,7 @@ ServerHomeMinecraft/
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests Pester de l'anti-triche
+├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
 ```

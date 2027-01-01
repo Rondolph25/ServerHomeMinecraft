@@ -29,6 +29,10 @@ namespace ProjetInfo
             cpuAffinity.Click += (sender, e) => { using (var dialog = new CpuAffinityDialog()) dialog.ShowDialog(this); };
             Controls.Add(cpuAffinity);
             UiTheme.Apply(this);
+            ProfileSession.Restrict(cpuAffinity, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(btn_creation, ProfilePermission.ManageServers);
+            ProfileSession.Restrict(btn_delete, ProfilePermission.ManageServers);
+            ProfileSession.Restrict(btn_telecharger, ProfilePermission.ManageServers);
             Form_connection.RegisterShutdownOnClose(this);
         }
 
@@ -145,6 +149,8 @@ namespace ProjetInfo
                                             Form_connection.OutputReceivedBroadcast -= outHandler;
                                             Form_connection.PostToUi(this, () =>
                                             {
+                                                if (sortie2.Data == "__EMPTY_SERVER__" && !ProfileSession.Require(this, ProfilePermission.InstallSoftware))
+                                                    return;
                                                 Form target = sortie2.Data == "__EMPTY_SERVER__"
                                                     ? (Form)new Form_choix_versions()
                                                     : new Form_page_accueil();

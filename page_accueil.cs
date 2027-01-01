@@ -116,6 +116,8 @@ namespace ProjetInfo
             btn_plugins.Enabled = false;
             antiCheat = AntiCheatMonitor.Attach(this, new AntiCheatEndpoint(directory), lst_connected_players, lst_offline_players);
             InitializeAdvancedPage();
+            string profileDescription = ProfileSession.Describe();
+            if (profileDescription != null) Text += " [" + profileDescription + "]";
             tmr_console.Interval = 3000;
             tmr_console.Tick += Tmr_console_Tick;
             playerHistoryTimer.Tick += async (sender, e) => await CollectPlayerHistoryAsync();
@@ -226,6 +228,21 @@ namespace ProjetInfo
                 }
             };
             advancedPage.Controls.Add(crashDiagnosis);
+            var profilesButton = new Button { Text = AppLanguage.Text("ServerHome profiles", "Profils ServerHome"), Location = new Point(24, 418), Size = new Size(180, 32) };
+            profilesButton.Click += (sender, e) =>
+            {
+                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
+                using (var dialog = new ProfilesDialog()) dialog.ShowDialog(this);
+            };
+            advancedPage.Controls.Add(profilesButton);
+            ProfileSession.Restrict(profilesButton, ProfilePermission.ManageProfiles);
+            ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
+            ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
+            ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(serverBackups, ProfilePermission.Backups);
+            ProfileSession.Restrict(folia, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(alerts, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(crashDiagnosis, ProfilePermission.InstallSoftware);
             advancedPage.Controls.Add(pluginAvailabilityLabel);
             advancedPage.Controls.Add(title);
             advancedPage.Controls.Add(back);
@@ -295,6 +312,11 @@ namespace ProjetInfo
             page.Controls.Add(new Label { Text = AppLanguage.Text("Statistics and player history", "Statistiques et historique des joueurs"), Location = new Point(300, 153), Size = new Size(250, 38) });
             page.Controls.Add(new Label { Text = AppLanguage.Text("RAM and server.properties", "RAM et propriétés du serveur"), Location = new Point(576, 153), Size = new Size(250, 38) });
             page.Controls.Add(new Label { Text = AppLanguage.Text("Stop the server before downloading the world. Other plugin worlds are not included.", "Arrêtez le serveur avant de télécharger le monde. Les autres mondes de plugins ne sont pas inclus."), Location = new Point(576, 245), Size = new Size(250, 72) });
+            ProfileSession.Restrict(storage, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(btn_server_settings, ProfilePermission.ServerSettings);
+            ProfileSession.Restrict(commands, ProfilePermission.InstallSoftware);
+            ProfileSession.Restrict(world, ProfilePermission.DownloadWorld);
+            ProfileSession.Restrict(extensions, ProfilePermission.InstallSoftware);
             Controls.Add(page); Controls.Add(open);
         }
 

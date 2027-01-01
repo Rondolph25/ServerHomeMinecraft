@@ -166,7 +166,7 @@ namespace ProjetInfo
             }
         }
 
-        private static void EnsureDirectory(SftpClient sftp, string directory)
+        internal static void EnsureDirectory(SftpClient sftp, string directory)
         {
             if (sftp.Exists(directory))
                 return;

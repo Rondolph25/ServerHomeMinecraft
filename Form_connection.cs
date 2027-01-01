@@ -626,6 +626,7 @@ namespace ProjetInfo
             manualDisconnectRequested = true;
             SuppressAutoReconnect = false;
             IsConnected = false;
+            ProfileSession.Reset();
             ConnectionStateChanged?.Invoke(false);
             Process ssh = CmdInfos;
             if (ssh == null)
@@ -849,6 +850,12 @@ namespace ProjetInfo
             Nom_serveur = txtbox_nom.Text;
                    
             await Task.Delay(2000);
+            if (!await ProfileSession.AuthenticateAsync(this))
+            {
+                Tmr_bar.Stop();
+                pb_chargement.Visible = false;
+                return;
+            }
             Form_selection selection = new Form_selection();
                             this.Hide();
                             selection.Show();
