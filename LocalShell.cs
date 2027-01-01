@@ -48,12 +48,32 @@ namespace ProjetInfo
             return result;
         }
 
+        private static readonly Regex QuotedPattern = new Regex(@"'(?:[^']|'\\'')*'");
+
+        private static List<string> QuotedArguments(string text)
+        {
+            return QuotedPattern.Matches(text).Cast<Match>().Select(m => Arguments(m.Value)[0]).ToList();
+        }
+
+        private static bool IsLink(string path)
+        {
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+            catch (IOException) { return false; }
+        }
+
+        private static string HashHex(string path, System.Security.Cryptography.HashAlgorithm algorithm)
+        {
+            using (algorithm)
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                return BitConverter.ToString(algorithm.ComputeHash(stream)).Replace("-", string.Empty).ToLowerInvariant();
+        }
+
         internal static LocalShellResult Run(string command, TimeSpan timeout)
         {
             string text = (command ?? string.Empty).Trim();
             try
             {
-                if (text.Contains("pgrep") && text.Contains("java"))
+                if (text.Contains("pgrep") && (text.Contains("java") || text.Contains("[j]ava")))
                     return LocalProcesses.AnyServerJavaRunning() ? LocalShellResult.Ok(string.Empty) : LocalShellResult.Fail(1, string.Empty);
 
                 Match du = Regex.Match(text, @"^du -sk --apparent-size -- (?<p>'(?:[^']|'\\'')*')$");
@@ -79,6 +99,62 @@ namespace ProjetInfo
                     Directory.CreateDirectory(HostMode.ToWindows(Arguments(mkdir.Groups["p"].Value)[0]));
                     return LocalShellResult.Ok(string.Empty);
                 }
+
+                List<string> quoted = QuotedArguments(text);
+
+                if (text.StartsWith("mv -f -- ", StringComparison.Ordinal) && quoted.Count == 2)
+                {
+                    string from = HostMode.ToWindows(quoted[0]), to = HostMode.ToWindows(quoted[1]);
+                    if (File.Exists(to)) File.Delete(to);
+                    File.Move(from, to);
+                    return LocalShellResult.Ok(string.Empty);
+                }
+
+                // « ln » sert à installer un fichier sans jamais écraser : une copie refusée si la destination existe.
+                if (text.StartsWith("ln -- ", StringComparison.Ordinal) && quoted.Count == 2)
+                {
+                    string to = HostMode.ToWindows(quoted[1]);
+                    if (File.Exists(to) || Directory.Exists(to)) return LocalShellResult.Fail(1, "ln: failed to create link: File exists");
+                    File.Copy(HostMode.ToWindows(quoted[0]), to, false);
+                    return LocalShellResult.Ok(string.Empty);
+                }
+
+                if (text.StartsWith("if [ -L ", StringComparison.Ordinal) && text.Contains("sha1sum") && quoted.Count > 0)
+                {
+                    string path = HostMode.ToWindows(quoted[0]);
+                    if (IsLink(path)) return LocalShellResult.Fail(2, string.Empty);
+                    if (!File.Exists(path)) return LocalShellResult.Fail(3, string.Empty);
+                    return LocalShellResult.Ok(HashHex(path, System.Security.Cryptography.SHA1.Create()) + "  " + quoted[0] + "\n");
+                }
+
+                if (text.StartsWith("test -f ", StringComparison.Ordinal) && text.Contains("sha256sum") && quoted.Count > 0)
+                {
+                    string path = HostMode.ToWindows(quoted[0]);
+                    if (!File.Exists(path) || IsLink(path)) return LocalShellResult.Fail(1, string.Empty);
+                    return LocalShellResult.Ok(HashHex(path, System.Security.Cryptography.SHA256.Create()) + "  " + quoted[0] + "\n");
+                }
+
+                if (text.Contains("unzip -p") && text.Contains("version.json") && quoted.Count > 0)
+                {
+                    string path = HostMode.ToWindows(quoted[0]);
+                    if (!File.Exists(path)) return LocalShellResult.Ok(string.Empty);
+                    try
+                    {
+                        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read))
+                        {
+                            var entry = archive.GetEntry("version.json");
+                            if (entry == null) return LocalShellResult.Ok(string.Empty);
+                            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+                            {
+                                var buffer = new char[16385];
+                                int count = reader.ReadBlock(buffer, 0, buffer.Length);
+                                return LocalShellResult.Ok(new string(buffer, 0, count));
+                            }
+                        }
+                    }
+                    catch (InvalidDataException) { return LocalShellResult.Ok(string.Empty); }
+                }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -95,6 +171,8 @@ namespace ProjetInfo
 
         // ---- Shell interactif : le script « cd / ls / mkdir / rm / echo » que les écrans envoient un à un ----
         private static string cwd;
+
+        internal static void ResetCwd() { cwd = null; }
 
         private static string Cwd
         {

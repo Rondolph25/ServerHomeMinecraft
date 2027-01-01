@@ -645,6 +645,13 @@ namespace ProjetInfo
 
         private SystemMetrics ReadSystemMetrics()
         {
+            if (HostMode.IsLocal)
+            {
+                var local = LocalServerFiles.ReadMetrics();
+                var localMetrics = new SystemMetrics { MemoryTotalKiB = LocalServerFiles.TotalPhysicalKb(), MemoryUsedKiB = (long)(local.Item3 * 1024d * 1024d) };
+                foreach (var core in local.Item4) localMetrics.CpuUsageByCore["cpu" + core.Key.ToString(CultureInfo.InvariantCulture)] = core.Value;
+                return localMetrics;
+            }
             const string commandText = "awk '/^cpu[0-9]+ / { total=0; for (i=2; i<=NF; i++) total += $i; idle=$5+$6; print $1, total, idle }' /proc/stat; echo CPU_SAMPLE_END; sleep 1; awk '/^cpu[0-9]+ / { total=0; for (i=2; i<=NF; i++) total += $i; idle=$5+$6; print $1, total, idle }' /proc/stat; awk '/^MemTotal:/ { total=$2 } /^MemAvailable:/ { available=$2 } END { print \"MEM\", total, available }' /proc/meminfo";
             return SshHub.Command(ssh =>
             {
@@ -1350,6 +1357,7 @@ namespace ProjetInfo
 
         internal void WithControlLock(Action action)
         {
+            if (HostMode.IsLocal) { LocalServerSession.For(directory).WithControlLock(action); return; }
             var info = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
                 new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal)) { Timeout = TimeSpan.FromSeconds(10) };
             using (var ssh = new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) })
@@ -1392,6 +1400,7 @@ namespace ProjetInfo
 
         internal bool IsTmuxInstalled()
         {
+            if (HostMode.IsLocal) return true;
             string result = Execute("if command -v tmux >/dev/null 2>&1; then echo INSTALLED; else echo MISSING; fi", true).Trim();
             if (result == "INSTALLED") return true;
             if (result == "MISSING") return false;
@@ -1400,6 +1409,7 @@ namespace ProjetInfo
 
         internal void InstallTmux()
         {
+            if (HostMode.IsLocal) return;
             string password = Form_connection.MotDePasseGlobal;
             if (string.IsNullOrEmpty(password) || password.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0)
                 throw new InvalidOperationException(AppLanguage.Text("The SSH password cannot be used for sudo. Install tmux manually or use an account with sudo access.", "Le mot de passe SSH ne peut pas être utilisé pour sudo. Installez tmux manuellement ou utilisez un compte ayant accès à sudo."));
@@ -1429,6 +1439,7 @@ namespace ProjetInfo
 
         internal string Status()
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).Status();
             // Page serveur, console et RCON interrogent l'état en même temps : une seule requête SSH par seconde et demie suffit.
             lock (statusGate)
             {
@@ -1445,6 +1456,7 @@ namespace ProjetInfo
 
         internal bool IsServerProcessRunning()
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).IsServerProcessRunning();
             string result = Execute("dir=$(readlink -f -- " + Quote(directory) + ") || exit 1; test -d \"$dir\" || exit 1; " + DetectExternal + "echo STOPPED", true).Trim();
             if (result == "EXTERNAL") return true;
             if (result == "STOPPED") return false;
@@ -1453,6 +1465,7 @@ namespace ProjetInfo
 
         internal string Start()
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).Start();
             string script = Prefix + Lock + "if " + HasSession + "; then echo MANAGED; exit 0; fi; " + DetectExternal
                 + "if [ -f \"$dir/start.sh\" ]; then script=./start.sh; elif [ -f \"$dir/run.sh\" ]; then script=./run.sh; else echo 'Neither start.sh nor run.sh was found.' >&2; exit 1; fi; "
                 // Groupe de cœurs choisi dans « Répartition des cœurs » : ignoré s'il est absent ou invalide pour cette machine.
@@ -1468,6 +1481,7 @@ namespace ProjetInfo
 
         internal void InstallUploadedMod(string temporaryPath, string destination, string launchPath, string launchHash, string logHash, string loaderSelectionPath, string loaderSelectionHash)
         {
+            if (HostMode.IsLocal) { LocalServerSession.For(directory).InstallUploadedMod(temporaryPath, destination, launchPath, launchHash, logHash, loaderSelectionPath, loaderSelectionHash); return; }
             string selectionCheck = loaderSelectionPath == null ? string.Empty
                 : "[ \"$(sha256sum -- " + Quote(loaderSelectionPath) + " | cut -d ' ' -f1)\" = " + Quote(loaderSelectionHash) + " ] || { echo 'Loader selection changed; try again.' >&2; exit 1; }; ";
             string script = Prefix + Lock
@@ -1484,6 +1498,7 @@ namespace ProjetInfo
 
         internal void InstallCollector(string temporaryPath, string destination, string startupLog)
         {
+            if (HostMode.IsLocal) { LocalServerSession.For(directory).InstallCollector(temporaryPath, destination, startupLog); return; }
             string hash;
             using (var sha = System.Security.Cryptography.SHA256.Create())
                 hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(startupLog))).Replace("-", "").ToLowerInvariant();
@@ -1501,6 +1516,7 @@ namespace ProjetInfo
 
         internal string Send(string input)
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).Send(input);
             if (string.IsNullOrWhiteSpace(input) || input.Any(char.IsControl)) throw new ArgumentException(AppLanguage.Text("Enter a single console command without control characters.", "Saisissez une seule commande de console sans caractères de contrôle."));
             string result;
             try
@@ -1521,6 +1537,7 @@ namespace ProjetInfo
 
         internal string Capture()
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).Capture();
             string checkSession = "check_session() { session_error=$(tmux has-session -t " + Quote("=" + session) + " 2>&1); session_code=$?; "
                 + "if [ \"$session_code\" -eq 0 ]; then return 0; fi; "
                 + "case \"$session_error\" in \"can't find session: \"*|\"no server running on \"*|\"error connecting to \"*\" (No such file or directory)\") return 1;; "
@@ -1546,6 +1563,7 @@ namespace ProjetInfo
 
         internal string ForceStop()
         {
+            if (HostMode.IsLocal) return LocalServerSession.For(directory).ForceStop();
             ForgetStatus();
             string result = Execute("if ! command -v tmux >/dev/null 2>&1; then echo MISSING_TMUX; exit 0; fi; " + Prefix + Lock
                 + "if ! " + HasSession + "; then echo NO_SESSION; exit 0; fi; "
@@ -2043,6 +2061,8 @@ namespace ProjetInfo
                     return new ServerDetectionResult { Error = AppLanguage.Text("The latest startup log exceeds 10 MiB. Restart the server to create a fresh log.", "Le dernier journal de démarrage dépasse 10 Mio. Redémarrez le serveur pour créer un nouveau journal.") };
                 var launchFiles = sftp.ListDirectory(serverDirectory)
                     .Where(entry => entry.IsRegularFile && (entry.Name.Equals("start.sh", StringComparison.OrdinalIgnoreCase)
+                        || entry.Name.Equals("start.bat", StringComparison.OrdinalIgnoreCase)
+                        || entry.Name.Equals("run.bat", StringComparison.OrdinalIgnoreCase)
                         || entry.Name.Equals("run.sh", StringComparison.OrdinalIgnoreCase)
                         || entry.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)))
                     .OrderBy(entry => entry.Name, StringComparer.Ordinal)
@@ -2119,11 +2139,15 @@ namespace ProjetInfo
         {
             var launchFiles = sftp.ListDirectory(serverDirectory)
                 .Where(entry => entry.IsRegularFile && (entry.Name.Equals("start.sh", StringComparison.OrdinalIgnoreCase)
+                    || entry.Name.Equals("start.bat", StringComparison.OrdinalIgnoreCase)
+                    || entry.Name.Equals("run.bat", StringComparison.OrdinalIgnoreCase)
                     || entry.Name.Equals("run.sh", StringComparison.OrdinalIgnoreCase)
                     || entry.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(entry => entry.Name, StringComparer.Ordinal).ToList();
             var script = launchFiles.FirstOrDefault(entry => entry.Name == "start.sh")
-                ?? launchFiles.FirstOrDefault(entry => entry.Name == "run.sh");
+                ?? launchFiles.FirstOrDefault(entry => entry.Name == "run.sh")
+                ?? launchFiles.FirstOrDefault(entry => entry.Name == "start.bat")
+                ?? launchFiles.FirstOrDefault(entry => entry.Name == "run.bat");
             if (script == null || script.Attributes.Size > 1024 * 1024)
                 return new ServerDetectionResult { Error = AppLanguage.Text("No startup log or readable startup script was found. Start the server once, then retry detection.", "Aucun journal ni script de démarrage lisible trouvé. Démarrez le serveur une fois puis relancez la détection.") };
 

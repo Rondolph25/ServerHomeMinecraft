@@ -50,6 +50,26 @@ namespace ProjetInfo
 
         internal string ServerDirectory { get { return directory; } }
 
+        // Les serveurs sont des processus enfants de ServerHome : on les arrête proprement (commande stop) avant de quitter.
+        internal static void StopAllForExit()
+        {
+            List<LocalServerSession> running = RunningSessions();
+            foreach (LocalServerSession session in running)
+                session.Send("stop");
+            DateTime limit = DateTime.UtcNow.AddSeconds(45);
+            foreach (LocalServerSession session in running)
+            {
+                Process process;
+                lock (session.gate) process = session.process;
+                try
+                {
+                    if (process != null && !process.WaitForExit((int)Math.Max(0, (limit - DateTime.UtcNow).TotalMilliseconds)))
+                        LocalServerFiles.KillProcessTree(process.Id);
+                }
+                catch (InvalidOperationException) { }
+            }
+        }
+
         private bool IsAlive()
         {
             lock (gate)

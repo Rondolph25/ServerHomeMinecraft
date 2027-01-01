@@ -574,7 +574,14 @@ namespace ProjetInfo
                 connectionForm.Show();
                 Hide();
             };
-            localButton.Click += (sender, e) => NaviguerVersPageLocale(new FormeServeurFichier(NaviguerVersPageLocale));
+            localButton.Click += (sender, e) =>
+            {
+                HostMode.EnterLocal();
+                Form_connection.SetLocalConnected(true);
+                var selection = new Form_selection();
+                selection.Show();
+                Hide();
+            };
             FormClosing += FormeAccueil_FormClosing;
             UiTheme.Apply(this);
             if (remoteOnly)

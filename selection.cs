@@ -42,6 +42,14 @@ namespace ProjetInfo
         // Ferme la session SSH avant de revenir à l’écran de connexion.
         private async void Btn_retour_Click(object sender, EventArgs e)
         {
+            if (HostMode.IsLocal)
+            {
+                Form_connection.SetLocalConnected(false);
+                HostMode.LeaveLocal();
+                Hide();
+                Form_connection.NotifyReturnedToModeSelection();
+                return;
+            }
             DialogResult confirmation = MessageBox.Show(
                 AppLanguage.Text("Disconnect from the SSH session and return to the connection screen? The Minecraft server will keep running.", "Déconnecter la session SSH et revenir à l’écran de connexion ? Le serveur Minecraft continuera de fonctionner."),
                 AppLanguage.Text("Disconnect SSH", "Déconnexion SSH"),

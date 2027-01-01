@@ -24,6 +24,7 @@ namespace ProjetInfo
         internal static void EnterLocal()
         {
             IsLocal = true;
+            LocalShell.ResetCwd();
             Form_connection.IP = "localhost";
             Form_connection.Nom_serveur = User;
             Form_connection.MotDePasseGlobal = "local";
@@ -420,6 +421,11 @@ namespace ProjetInfo
         internal SshClient(ConnectionInfo info)
         {
             if (!HostMode.IsLocal) remote = new Renci.SshNet.SshClient(info);
+        }
+
+        internal SshClient(string host, string user, string password)
+            : this(new ConnectionInfo(host, user, new PasswordAuthenticationMethod(user, password)))
+        {
         }
 
         private bool Local { get { return remote == null; } }

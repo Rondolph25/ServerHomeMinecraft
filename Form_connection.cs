@@ -240,9 +240,21 @@ namespace ProjetInfo
             };
         }
 
+        internal static void NotifyReturnedToModeSelection()
+        {
+            ReturnedToModeSelection?.Invoke();
+        }
+
         // Ferme la connexion SSH sans arrêter les sessions persistantes.
         private static void CloseRemoteSession()
         {
+            if (HostMode.IsLocal)
+            {
+                manualDisconnectRequested = true;
+                IsConnected = false;
+                LocalServerSession.StopAllForExit();
+                return;
+            }
             manualDisconnectRequested = true;
             IsConnected = false;
             Process ssh = CmdInfos;
