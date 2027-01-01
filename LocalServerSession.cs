@@ -188,20 +188,58 @@ namespace ProjetInfo
             {
                 string file = Path.Combine(directory, ".serverhome-cpus");
                 if (!File.Exists(file)) return;
-                long mask = 0;
-                foreach (string part in File.ReadAllText(file).Trim().Split(','))
-                {
-                    string[] range = part.Split('-');
-                    int from, to;
-                    if (!int.TryParse(range[0], out from)) return;
-                    if (range.Length < 2 || !int.TryParse(range[1], out to)) to = from;
-                    for (int cpu = from; cpu <= to && cpu < 63; cpu++) mask |= 1L << cpu;
-                }
-                long available = (1L << Math.Min(63, Environment.ProcessorCount)) - 1;
-                mask &= available;
-                if (mask != 0) started.ProcessorAffinity = (IntPtr)mask;
+                string list = File.ReadAllText(file).Trim();
+                long mask = CpuList.Mask(list);
+                if (mask == 0) return;
+                started.ProcessorAffinity = (IntPtr)mask;
+                // Java démarre quelques instants après cmd.exe : on réapplique le groupe au vrai processus du serveur.
+                Task.Delay(4000).ContinueWith(t => ApplyAffinityList(list));
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException) { }
+        }
+
+        // Applique un groupe de cœurs au processus du serveur et à ses enfants ; retourne le nombre de processus Java modifiés.
+        internal int ApplyAffinityList(string list)
+        {
+            long mask = CpuList.Mask(list);
+            Process current;
+            lock (gate) current = process;
+            if (mask == 0 || current == null || !IsAlive()) return 0;
+            int applied = 0;
+            var ids = new List<int> { current.Id };
+            ids.AddRange(ProcessTree.Descendants(current.Id));
+            foreach (int id in ids)
+            {
+                try
+                {
+                    using (Process target = Process.GetProcessById(id))
+                    {
+                        target.ProcessorAffinity = (IntPtr)mask;
+                        if (id != current.Id && string.Equals(target.ProcessName, "java", StringComparison.OrdinalIgnoreCase)) applied++;
+                    }
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is System.ComponentModel.Win32Exception) { }
+            }
+            return applied;
+        }
+
+        // Groupe de cœurs actuellement utilisé par le Java du serveur (null si le serveur est arrêté).
+        internal string LiveAffinity()
+        {
+            Process current;
+            lock (gate) current = process;
+            if (current == null || !IsAlive()) return null;
+            foreach (int id in ProcessTree.Descendants(current.Id))
+            {
+                try
+                {
+                    using (Process target = Process.GetProcessById(id))
+                        if (string.Equals(target.ProcessName, "java", StringComparison.OrdinalIgnoreCase))
+                            return CpuList.Format((long)target.ProcessorAffinity);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is System.ComponentModel.Win32Exception) { }
+            }
+            return null;
         }
 
         internal string Send(string input)

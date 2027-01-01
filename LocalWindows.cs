@@ -1187,6 +1187,14 @@ namespace ProjetInfo
             return (long)(memory.TotalPhysical / 1024UL);
         }
 
+        internal static long AvailablePhysicalKb()
+        {
+            var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
+            if (!GlobalMemoryStatusEx(memory))
+                throw new InvalidOperationException(AppLanguage.Text("Windows could not report available memory.", "Windows n’a pas pu indiquer la mémoire disponible."));
+            return (long)(memory.AvailablePhysical / 1024UL);
+        }
+
         internal static decimal GetMaximumSafeRamGiB()
         {
             var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };

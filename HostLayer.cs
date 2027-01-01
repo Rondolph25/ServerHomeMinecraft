@@ -30,6 +30,7 @@ namespace ProjetInfo
             Form_connection.MotDePasseGlobal = "local";
             Directory.CreateDirectory(LocalPaths.Servers);
             Directory.CreateDirectory(Path.Combine(HostRoot, "Home"));
+            LocalScheduler.Ensure();
         }
 
         internal static void LeaveLocal()

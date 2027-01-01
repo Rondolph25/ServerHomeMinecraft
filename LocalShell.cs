@@ -73,6 +73,9 @@ namespace ProjetInfo
             string text = (command ?? string.Empty).Trim();
             try
             {
+                LocalShellResult script = LocalScripts.TryRun(text);
+                if (script != null) return script;
+
                 if (text.Contains("pgrep") && (text.Contains("java") || text.Contains("[j]ava")))
                     return LocalProcesses.AnyServerJavaRunning() ? LocalShellResult.Ok(string.Empty) : LocalShellResult.Fail(1, string.Empty);
 
