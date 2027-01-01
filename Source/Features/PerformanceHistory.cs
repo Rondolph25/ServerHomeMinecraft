@@ -25,7 +25,7 @@ namespace ProjetInfo
     {
         internal const int KeepDays = 30;
         internal static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
-        internal static string FolderOverride;
+        internal static string FolderOverride = null; // modifié par les tests
         internal static string Folder { get { return FolderOverride ?? Path.Combine(AppDataPaths.Root, "History"); } }
 
         internal static string PathFor(string identity)

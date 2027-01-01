@@ -183,7 +183,7 @@ namespace ProjetInfo
         private static int pending;
         internal static Func<DateTime> Clock = () => DateTime.UtcNow;
 
-        internal static string SettingsPathOverride;
+        internal static string SettingsPathOverride = null; // modifié par les tests
         internal static string SettingsPath { get { return SettingsPathOverride ?? Path.Combine(AppDataPaths.Settings, "alerts.json"); } }
 
         internal static AlertSettings Current
