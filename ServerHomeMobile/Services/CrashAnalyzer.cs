@@ -69,7 +69,10 @@ public static class CrashAnalyzer
         { AddMod(d.SuspectMods, x.Groups[2].Value); AddMod(d.MissingMods, x.Groups[4].Success ? x.Groups[4].Value : x.Groups[3].Value); missing = true; }
         foreach (Match x in Regex.Matches(all, @"Mod (" + Id + @") requires (?:any version|version [^\n]*?) of (" + Id + @"), which is missing", Ci))
         { AddMod(d.SuspectMods, x.Groups[1].Value); AddMod(d.MissingMods, x.Groups[2].Value); missing = true; }
-        if (all.Contains("Missing or unsupported mandatory dependencies", StringComparison.Ordinal)) missing = true;
+        // Forge 1.12.2 : « Mod Nom (modid) requires [dependance@[1.0,)] ».
+        foreach (Match x in Regex.Matches(all, @"Mod [^\r\n(]*\((" + Id + @")\) requires \[?(" + Id + @")@", Ci))
+        { AddMod(d.SuspectMods, x.Groups[1].Value); AddMod(d.MissingMods, x.Groups[2].Value); missing = true; }
+        if (all.Contains("Missing or unsupported mandatory dependencies", StringComparison.Ordinal) || all.Contains("MissingModsException", StringComparison.Ordinal)) missing = true;
         if (missing || all.Contains("Incompatible mod set", StringComparison.Ordinal) || all.Contains("Some of your mods are incompatible", StringComparison.Ordinal))
         {
             string needs = d.MissingMods.Count > 0 ? " (" + string.Join(", ", d.MissingMods) + ")" : "";
@@ -83,6 +86,14 @@ public static class CrashAnalyzer
                 for (int g = 1; g <= 3; g++) if (x.Groups[g].Success) AddMod(d.SuspectMods, x.Groups[g].Value);
             return Suspects(Set(d, "mixin", "Un mod n'a pas pu modifier le jeu (erreur Mixin).",
                 "Cela signifie en général qu'un mod n'est pas compatible avec votre version de Minecraft, votre chargeur ou un autre mod. Mettez à jour ou retirez le mod suspect."), report);
+        }
+
+        // Mod prévu pour le client seulement, installé sur le serveur.
+        if (Regex.IsMatch(all, @"Attempted to load class \S+ for invalid side SERVER|(?:NoClassDefFoundError|ClassNotFoundException)[:\s]+net[./]minecraft[./]client[./]|Could not find class net[./]minecraft[./]client", Ci))
+        {
+            foreach (string mod in LoaderMods(all)) AddMod(d.SuspectMods, mod);
+            return Suspects(Set(d, "clientonly", "Un mod prévu uniquement pour le client est installé sur le serveur.",
+                "Retirez le ou les mods suspects du dossier mods du serveur (les joueurs les gardent sur leur ordinateur), ou remplacez-les par une version serveur."), report);
         }
 
         if (Regex.IsMatch(all, @"Unexpected end of ZLIB|Failed to load level|Failed to read level\.dat|Corrupt.*region|Couldn't load chunk|Region file .* is corrupt|Exception reading .*\.mca|level\.dat.*(?:corrupt|invalid)", Ci))
@@ -108,9 +119,11 @@ public static class CrashAnalyzer
         }
 
         foreach (string mod in SuspectedMods(report)) AddMod(d.SuspectMods, mod);
+        foreach (string mod in LoaderMods(all)) AddMod(d.SuspectMods, mod);
         m = Regex.Match(report, @"^Description:\s*(.+)$", RegexOptions.Multiline | Cv);
         string description = m.Success ? m.Groups[1].Value.Trim() : "";
         string root = RootCause(all);
+        if (root.Length == 0) root = FirstException(report);
         if (d.SuspectMods.Count > 0 || description.Length > 0 || root.Length > 0)
         {
             d.Detail = Cut(root.Length > 0 ? root : description, 240);
@@ -131,7 +144,27 @@ public static class CrashAnalyzer
     private static CrashDiagnosis Suspects(CrashDiagnosis d, string report)
     {
         foreach (string mod in SuspectedMods(report)) AddMod(d.SuspectMods, mod);
+        foreach (string mod in LoaderMods(report)) AddMod(d.SuspectMods, mod);
         return d;
+    }
+
+    // Forge 1.12.2 : « Caught exception from Nom (modid) » et table des mods dont l'état contient E (en erreur).
+    public static List<string> LoaderMods(string text)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrEmpty(text)) return result;
+        foreach (Match x in Regex.Matches(text, @"Caught exception from [^\r\n]*\((" + Id + @")\)[ \t]*(?:\r?\n|$)", Ci))
+            AddMod(result, x.Groups[1].Value);
+        foreach (Match x in Regex.Matches(text, @"^[ \t]*\|?[ \t]*(?-i:[ULCHIJAD]*E[ULCHIJAD]*)[ \t]*\|[ \t]*(" + Id + @")[ \t]*\|", RegexOptions.Multiline | Ci))
+            AddMod(result, x.Groups[1].Value);
+        return result;
+    }
+
+    // Première ligne d'exception du rapport (plus parlante qu'une description générique).
+    private static string FirstException(string report)
+    {
+        Match m = Regex.Match(report ?? "", @"^(?:[\w$]+\.)+[\w$]*(?:Exception|Error)\b[^\r\n]*", RegexOptions.Multiline | Cv);
+        return m.Success ? m.Value.Trim() : "";
     }
 
     // « Suspected Mods: » (Forge/NeoForge) : soit sur la ligne, soit en liste indentée.
