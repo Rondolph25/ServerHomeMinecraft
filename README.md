@@ -109,9 +109,13 @@ Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NE
 - console (démarrer, arrêter, redémarrer, forcer l'arrêt, commandes) via `tmux` ;
 - joueurs (op, expulsion, bannissement, liste blanche), fiche joueur avec inventaire et coffre de l'Ender ;
 - extensions recommandées (Chunky, WorldEdit, CoreProtect, GrimAC…) via Modrinth, liste et suppression des mods/plugins ;
-- alertes anti-triche du journal, répartition des cœurs CPU (limitée au nombre de cœurs), mémoire et `server.properties`.
+- alertes anti-triche du journal, répartition des cœurs CPU (limitée au nombre de cœurs), mémoire et `server.properties` ;
+- **Diagnostic** : analyse du dernier plantage (même moteur que le logiciel Windows, lecture seule) ;
+- **Bedrock** : installation de Geyser/Floodgate depuis GeyserMC (SHA-256, serveur arrêté, Paper seulement) et `auth-type: floodgate` avec sauvegarde ;
+- **Accès public** : port, IP publique, pare-feu et commandes `ufw` à lancer soi-même (lecture seule).
 
-Volontairement **absents** du mobile : sauvegardes, téléchargements de fichiers, installation/mise à jour de modpacks (CurseForge/Modrinth, à faire depuis le logiciel Windows), RCON.
+Volontairement **absents** du mobile : sauvegardes, téléchargements de fichiers, installation/mise à jour de modpacks (CurseForge/Modrinth, à faire depuis le logiciel Windows), RCON, alertes (un téléphone n'est pas connecté en continu), édition d'inventaire, profils et comptes restreints.
+Versions : logiciel Windows 1.1, application Android 1.1. Les nouveaux onglets mobiles compilent mais n'ont **pas** été testés sur un vrai Ubuntu.
 
 Compilation (SDK .NET avec la charge de travail `maui-android`, JDK 17+ et SDK Android) :
 ```bash

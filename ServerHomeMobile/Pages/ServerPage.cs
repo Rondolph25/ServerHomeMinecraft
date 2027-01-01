@@ -65,6 +65,9 @@ public sealed class ServerPage : ContentPage
         AddTab(new CoresTab());
         AddTab(new AdminTab());
         AddTab(new ModpackTab());
+        AddTab(new DiagnosticTab());
+        AddTab(new BedrockTab());
+        AddTab(new PublicAccessTab());
 
         var header = new VerticalStackLayout
         {
