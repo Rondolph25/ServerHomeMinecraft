@@ -1347,8 +1347,8 @@ namespace ProjetInfo
             UpdateSelectionPanel();
             btn_searchModpacks.Text = ProjetInfo.AppLanguage.Text("Search ", "Rechercher ") + (cmb_modpackPlatform.SelectedIndex == 0 ? "CurseForge" : "Modrinth");
             lbl_modpackSelection.Text = cmb_modpackPlatform.SelectedIndex == 0
-                ? ProjetInfo.AppLanguage.Text("Search CurseForge for modpacks and their published server files.", "Recherchez des modpacks CurseForge et leurs fichiers serveur publiés.")
-                : ProjetInfo.AppLanguage.Text("Search Modrinth for modpacks and their published server files.", "Recherchez des modpacks Modrinth et leurs fichiers serveur publiés.");
+                ? ProjetInfo.AppLanguage.Text("Search CurseForge for modpacks and their published server files. Leave the field empty to browse the most popular.", "Recherchez des modpacks CurseForge et leurs fichiers serveur publiés. Champ vide : les plus populaires.")
+                : ProjetInfo.AppLanguage.Text("Search Modrinth for modpacks and their published server files. Leave the field empty to browse the most popular.", "Recherchez des modpacks Modrinth et leurs fichiers serveur publiés. Champ vide : les plus populaires.");
         }
 
         private void UpdateCurseForgeApiKeyStatus()
@@ -1583,9 +1583,9 @@ namespace ProjetInfo
                 MessageBox.Show(this, ProjetInfo.AppLanguage.Text("Use Manage API key to enter and securely save your CurseForge key before searching.", "Configurez et enregistrez votre clé API CurseForge avant de rechercher."), ProjetInfo.AppLanguage.Text("CurseForge API key", "Clé API CurseForge"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (query.Length < 2)
+            if (query.Length == 1)
             {
-                MessageBox.Show(this, ProjetInfo.AppLanguage.Text("Enter at least two characters to search for a modpack.", "Saisissez au moins deux caractères pour rechercher un modpack."), ProjetInfo.AppLanguage.Text("Search ", "Rechercher ") + (curseForge ? "CurseForge" : "Modrinth"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, ProjetInfo.AppLanguage.Text("Enter at least two characters to search for a modpack, or leave the field empty to browse the most popular ones.", "Saisissez au moins deux caractères pour rechercher un modpack, ou laissez le champ vide pour parcourir les plus populaires."), ProjetInfo.AppLanguage.Text("Search ", "Rechercher ") + (curseForge ? "CurseForge" : "Modrinth"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -1600,7 +1600,7 @@ namespace ProjetInfo
             {
                 if (curseForge)
                 {
-                    string uri = "https://api.curseforge.com/v1/mods/search?gameId=432&classId=4471&searchFilter=" + Uri.EscapeDataString(query) + "&sortField=2&sortOrder=desc&pageSize=20&index=0";
+                    string uri = "https://api.curseforge.com/v1/mods/search?gameId=432&classId=4471&searchFilter=" + Uri.EscapeDataString(query) + "&sortField=2&sortOrder=desc&pageSize=50&index=0";
                     CurseForgeResponse<List<CurseForgeMod>> result = await ReadCurseForgeJsonAsync<List<CurseForgeMod>>(uri, apiKey);
                     if (IsDisposed || Disposing)
                         return;
@@ -1612,12 +1612,13 @@ namespace ProjetInfo
                         Id = mod.Id.ToString(),
                         Title = mod.Name,
                         Slug = mod.Slug,
-                        Description = mod.Summary
+                        Description = mod.Summary,
+                        Downloads = (long)mod.DownloadCount
                     }).ToList();
                 }
                 else
                 {
-                    string uri = "https://api.modrinth.com/v2/search?query=" + Uri.EscapeDataString(query) + "&facets=%5B%5B%22project_type%3Amodpack%22%5D%5D&limit=20&index=relevance";
+                    string uri = "https://api.modrinth.com/v2/search?query=" + Uri.EscapeDataString(query) + "&facets=%5B%5B%22project_type%3Amodpack%22%5D%5D&limit=50&index=" + (query.Length == 0 ? "downloads" : "relevance");
                     ModrinthSearchResponse result = await ReadModrinthJsonAsync<ModrinthSearchResponse>(uri);
                     currentModpackSearchResults = (result.Hits ?? new List<ModrinthProject>()).Select(project => new ModpackSearchItem
                     {
@@ -1625,7 +1626,8 @@ namespace ProjetInfo
                         Id = project.ProjectId,
                         Title = project.Title,
                         Slug = project.Slug,
-                        Description = project.Description
+                        Description = project.Description,
+                        Downloads = project.Downloads
                     }).ToList();
                 }
 
@@ -1685,6 +1687,8 @@ namespace ProjetInfo
             lst_modpacks.Enabled = false;
             lbl_modpackSelection.Text = project.Title + ProjetInfo.AppLanguage.Text(" — loading available versions…", " — chargement des versions disponibles…");
             AppendWorkflowMessage(ProjetInfo.AppLanguage.Text("Selected project: ", "Projet sélectionné : ") + project.Title + ProjetInfo.AppLanguage.Text(". Loading published server files.", ". Chargement des fichiers serveur publiés."));
+            if (!string.IsNullOrWhiteSpace(project.Description))
+                AppendWorkflowMessage(project.Description.Trim());
             try
             {
                 List<ModpackRelease> releases;
@@ -4746,10 +4750,20 @@ namespace ProjetInfo
         public string Title { get; set; }
         public string Slug { get; set; }
         public string Description { get; set; }
+        public long Downloads { get; set; }
 
         public override string ToString()
         {
-            return "[" + Platform + "] " + (Title ?? Slug ?? Id);
+            return "[" + Platform + "] " + (Title ?? Slug ?? Id) + (Downloads > 0 ? " — " + FormatDownloads(Downloads) : string.Empty);
+        }
+
+        internal static string FormatDownloads(long count)
+        {
+            string number = count >= 1000000000 ? (count / 1e9).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " G"
+                : count >= 1000000 ? (count / 1e6).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " M"
+                : count >= 1000 ? (count / 1e3).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " k"
+                : count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return number + ProjetInfo.AppLanguage.Text(" downloads", " téléchargements");
         }
     }
 
@@ -4830,6 +4844,8 @@ namespace ProjetInfo
         public string Slug { get; set; }
         [DataMember(Name = "summary")]
         public string Summary { get; set; }
+        [DataMember(Name = "downloadCount")]
+        public double DownloadCount { get; set; }
     }
 
     [DataContract]
@@ -4884,6 +4900,8 @@ namespace ProjetInfo
         public string Slug { get; set; }
         [DataMember(Name = "description")]
         public string Description { get; set; }
+        [DataMember(Name = "downloads")]
+        public long Downloads { get; set; }
 
         public override string ToString()
         {

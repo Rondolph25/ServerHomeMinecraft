@@ -41,6 +41,7 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 
 ### 📦 Modpacks
 - Installation et **mise à jour de modpacks** (API CurseForge).
+- **Bibliothèque de modpacks CurseForge et Modrinth** : recherche par nom, ou champ vide pour parcourir les **plus populaires** (50 résultats, nombre de téléchargements affiché, description du modpack sélectionné), puis choix de la version serveur et installation.
 - **Mode manuel** pour les modpacks installés à la main : l'application guide la recherche sur CurseForge tout en **conservant le monde, `server.properties`, etc.**
 
 ### 🔌 Extensions, mods et plugins
@@ -56,7 +57,7 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 
 ### 👥 Joueurs et modération
 - Fenêtre **Informations joueur** : inventaire avec icônes d'objets, statistiques, avancements, historique.
-- **Modifier l'inventaire d'un joueur** (onglet Inventaire) : supprimer un objet (toutes ses piles), ajouter un objet (mods compris, identifiant `mod:objet`) ou vider tout l'inventaire, avec confirmation. Joueur connecté : commandes `clear` / `give` envoyées à la console (ou RCON), suivies d'un `save-all` puis d'une actualisation automatique de la fiche. Joueur hors ligne : édition de `playerdata/<uuid>.dat` avec copie de secours `.bak-<date>` (5 conservées) ; l'ajout hors ligne demande un monde 1.9+ et au plus 64 objets. Le coffre de l'Ender et les inventaires de mods (sacs, Curios/Baubles) ne sont pas modifiés.
+- **Modifier l'inventaire d'un joueur** (onglet Inventaire) : supprimer un objet (toutes ses piles), ajouter un objet (mods compris, identifiant `mod:objet`) ou vider tout l'inventaire, avec confirmation. Joueur connecté : commandes `clear` / `give` envoyées à la console (ou RCON). Joueur hors ligne : édition de `playerdata/<uuid>.dat` avec copie de secours `.bak-<date>` (5 conservées) ; l'ajout hors ligne demande un monde 1.9+ et au plus 64 objets. Le coffre de l'Ender et les inventaires de mods (sacs, Curios/Baubles) ne sont pas modifiés.
 - Icônes d'objets (mods compris) **enregistrées sur votre PC et partagées entre tous vos serveurs**.
 - Cache de session pour passer d'un joueur à l'autre sans attendre.
 - Historique de modération et journaux.
