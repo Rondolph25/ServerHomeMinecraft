@@ -189,6 +189,10 @@ ServerHomeMinecraft/
 
 Les idées et les retours sont les bienvenus : ouvrez une *issue* pour un bug ou une suggestion.
 
+## 📄 Licence
+
+© 2026 Rondolph25. **Usage non commercial uniquement** : vous pouvez utiliser, modifier et partager ServerHome gratuitement, mais il est **interdit de le vendre, de le monétiser ou d'en tirer de l'argent**, y compris en partageant des copies ou des forks. Toute copie doit conserver la licence et l'attribution. Tout usage commercial nécessite l'accord écrit de l'auteur. Voir le fichier [LICENSE](LICENSE).
+
 ---
 
 <div align="center">
