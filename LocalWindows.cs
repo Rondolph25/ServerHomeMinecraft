@@ -17,7 +17,7 @@ namespace ProjetInfo
 {
     internal sealed class FormeServeurFichier : Form
     {
-        internal static readonly string DossierServeurs = AppDataPaths.WindowsServers;
+        internal static string DossierServeurs { get { return LocalPaths.Servers; } }
         private readonly Action<Form> naviguer;
         private readonly ListBox serversList = new ListBox();
         private readonly Button openButton = new Button { Text = AppLanguage.Text("Open Server", "Ouvrir le serveur") };
@@ -120,6 +120,7 @@ namespace ProjetInfo
         private readonly TextBox nameInput = new TextBox { MaxLength = 48 };
         private readonly ComboBox versionInput = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox typeInput = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly ComboBox softwareInput = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly TextBox importPathInput = new TextBox { ReadOnly = true };
         private readonly Button browseButton = new Button { Text = AppLanguage.Text("Browse...", "Parcourir...") };
         private readonly CheckBox eulaInput = new CheckBox { Text = AppLanguage.Text("I accept the Minecraft End User License Agreement", "J’accepte le contrat de licence utilisateur final de Minecraft"), AutoSize = true };
@@ -136,14 +137,15 @@ namespace ProjetInfo
         {
             serveurCree = onServerCreated ?? throw new ArgumentNullException(nameof(onServerCreated));
             Text = AppLanguage.Text("Create or Import a Server", "Créer ou importer un serveur");
-            ClientSize = new Size(560, 330);
+            ClientSize = new Size(600, 420);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 2, RowCount = 7 };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 2, RowCount = 8 };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
@@ -151,8 +153,10 @@ namespace ProjetInfo
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-            typeInput.Items.AddRange(new object[] { AppLanguage.Text("Vanilla Server", "Serveur Vanilla"), AppLanguage.Text("Vanilla Server + World", "Serveur Vanilla + monde"), AppLanguage.Text("Import Server Folder", "Importer un dossier de serveur"), AppLanguage.Text("Create Modpack Folder", "Créer un dossier de modpack") });
+            typeInput.Items.AddRange(new object[] { AppLanguage.Text("New Server", "Nouveau serveur"), AppLanguage.Text("New Server + World", "Nouveau serveur + monde"), AppLanguage.Text("Import Server Folder", "Importer un dossier de serveur"), AppLanguage.Text("Create Modpack Folder", "Créer un dossier de modpack") });
             typeInput.SelectedIndex = 0;
+            softwareInput.Items.AddRange(new object[] { "Vanilla", "Paper", "Folia", "Fabric", "Forge", "NeoForge" });
+            softwareInput.SelectedIndex = 0;
             var browsePanel = new Panel { Dock = DockStyle.Fill };
             importPathInput.Dock = DockStyle.Fill;
             browseButton.Dock = DockStyle.Right;
@@ -163,20 +167,23 @@ namespace ProjetInfo
             layout.Controls.Add(nameInput, 1, 0);
             layout.Controls.Add(MakeLabel(AppLanguage.Text("Installation Type", "Type d’installation")), 0, 1);
             layout.Controls.Add(typeInput, 1, 1);
-            layout.Controls.Add(MakeLabel(AppLanguage.Text("Minecraft Version", "Version de Minecraft")), 0, 2);
-            layout.Controls.Add(versionInput, 1, 2);
-            layout.Controls.Add(MakeLabel(AppLanguage.Text("World / Server Folder", "Dossier du monde / serveur")), 0, 3);
-            layout.Controls.Add(browsePanel, 1, 3);
-            layout.Controls.Add(eulaInput, 1, 4);
-            layout.Controls.Add(statusLabel, 0, 5);
+            layout.Controls.Add(MakeLabel(AppLanguage.Text("Server software", "Logiciel serveur")), 0, 2);
+            layout.Controls.Add(softwareInput, 1, 2);
+            layout.Controls.Add(MakeLabel(AppLanguage.Text("Minecraft Version", "Version de Minecraft")), 0, 3);
+            layout.Controls.Add(versionInput, 1, 3);
+            layout.Controls.Add(MakeLabel(AppLanguage.Text("World / Server Folder", "Dossier du monde / serveur")), 0, 4);
+            layout.Controls.Add(browsePanel, 1, 4);
+            layout.Controls.Add(eulaInput, 1, 5);
+            layout.Controls.Add(statusLabel, 0, 6);
             layout.SetColumnSpan(statusLabel, 2);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
             buttons.Controls.Add(createButton);
             buttons.Controls.Add(cancelButton);
-            layout.Controls.Add(buttons, 0, 6);
+            layout.Controls.Add(buttons, 0, 7);
             layout.SetColumnSpan(buttons, 2);
             Controls.Add(layout);
             typeInput.SelectedIndexChanged += (s, e) => UpdateTypeControls();
+            softwareInput.SelectedIndexChanged += async (s, e) => await RefreshVersionsAsync();
             browseButton.Click += BrowseButton_Click;
             createButton.Click += CreateButton_Click;
             cancelButton.Click += (s, e) => Close();
@@ -227,13 +234,14 @@ namespace ProjetInfo
             bool world = typeInput.SelectedIndex == 1;
             bool modpackDestination = typeInput.SelectedIndex == 3;
             browseButton.Enabled = imported || world;
+            softwareInput.Enabled = !imported && !modpackDestination;
             versionInput.Enabled = !imported && !modpackDestination;
             eulaInput.Enabled = true;
             importPathInput.Text = string.Empty;
             statusLabel.Text = imported
                 ? AppLanguage.Text("Select an existing server folder (Forge/Fabric/Vanilla files are copied).", "Sélectionnez un dossier de serveur existant (les fichiers Forge/Fabric/Vanilla sont copiés).")
                 : modpackDestination ? AppLanguage.Text("Creates an empty destination; install the pack from the server dashboard.", "Crée un dossier vide ; installez le pack depuis le tableau de bord du serveur.")
-                : world ? AppLanguage.Text("Select a world folder; it will be copied into the server.", "Sélectionnez un dossier de monde ; il sera copié dans le serveur.") : AppLanguage.Text("Downloads the official server JAR from Mojang.", "Télécharge le JAR officiel du serveur depuis Mojang.");
+                : world ? AppLanguage.Text("Select a world folder; it will be copied into the server.", "Sélectionnez un dossier de monde ; il sera copié dans le serveur.") : AppLanguage.Text("Downloads the right server version and the right Java automatically.", "Télécharge automatiquement la bonne version du serveur et le bon Java.");
         }
 
         private void BrowseButton_Click(object sender, EventArgs e)
@@ -260,16 +268,57 @@ namespace ProjetInfo
                     }
                 }
                 if (IsDisposed || Disposing) return;
-                versionInput.Items.AddRange(versionOrder.ToArray());
-                if (versionInput.Items.Count > 0)
-                    versionInput.SelectedIndex = 0;
-                statusLabel.Text = versionUrls.Count == 0 ? AppLanguage.Text("No release versions found in Mojang's manifest.", "Aucune version stable trouvée dans le manifeste de Mojang.") : AppLanguage.Text("Official releases loaded. Java 17 or newer is recommended for recent versions.", "Versions officielles chargées. Java 17 ou plus récent est recommandé pour les versions récentes.");
+                await RefreshVersionsAsync();
             }
             catch (Exception ex)
             {
                 if (!IsDisposed && !Disposing)
                     statusLabel.Text = AppLanguage.Text("Could not load versions: ", "Impossible de charger les versions : ") + ex.Message;
             }
+        }
+
+        private int versionRequest;
+
+        // Chaque logiciel (Paper, Fabric, Forge...) ne prend en charge que certaines versions : la liste est relue à chaque changement.
+        private async Task RefreshVersionsAsync()
+        {
+            if (versionOrder.Count == 0) return;
+            int request = ++versionRequest;
+            var software = (LocalSoftware)softwareInput.SelectedIndex;
+            string previous = versionInput.SelectedItem as string;
+            versionInput.Enabled = false;
+            statusLabel.Text = AppLanguage.Text("Loading ", "Chargement des versions de ") + LocalServerSoftware.Label(software) + "...";
+            try
+            {
+                List<string> versions = await LocalServerSoftware.VersionsAsync(software, versionOrder);
+                if (request != versionRequest || IsDisposed || Disposing) return;
+                // Vanilla : uniquement les versions que Mojang publie ; les autres : celles du logiciel, présentes dans le manifeste.
+                versions = versions.Where(v => versionUrls.ContainsKey(v)).ToList();
+                versionInput.Items.Clear();
+                versionInput.Items.AddRange(versions.Cast<object>().ToArray());
+                if (versionInput.Items.Count > 0)
+                    versionInput.SelectedIndex = previous != null && versions.Contains(previous) ? versions.IndexOf(previous) : 0;
+                statusLabel.Text = versions.Count == 0
+                    ? AppLanguage.Text("No compatible version found.", "Aucune version compatible trouvée.")
+                    : AppLanguage.Text("Versions loaded. The right Java is downloaded automatically.", "Versions chargées. Le bon Java est téléchargé automatiquement.");
+            }
+            catch (Exception ex)
+            {
+                if (request == versionRequest && !IsDisposed && !Disposing)
+                    statusLabel.Text = AppLanguage.Text("Could not load versions: ", "Impossible de charger les versions : ") + ex.Message;
+            }
+            finally
+            {
+                if (request == versionRequest && !IsDisposed && !Disposing)
+                    versionInput.Enabled = typeInput.SelectedIndex != 2 && typeInput.SelectedIndex != 3;
+            }
+        }
+
+        private void Report(string text)
+        {
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired) { try { BeginInvoke(new Action<string>(Report), text); } catch (InvalidOperationException) { } return; }
+            statusLabel.Text = text;
         }
 
         private bool ValidateInputs()
@@ -300,11 +349,6 @@ namespace ProjetInfo
                 MessageBox.Show(this, AppLanguage.Text("You must accept the Minecraft EULA before creating or importing a server.", "Vous devez accepter le contrat de licence Minecraft avant de créer ou d’importer un serveur."), AppLanguage.Text("EULA required", "Contrat de licence requis"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            if (typeInput.SelectedIndex != 2 && typeInput.SelectedIndex != 3 && !LocalServerFiles.JavaIsAvailable())
-            {
-                MessageBox.Show(this, AppLanguage.Text("Java was not found on this PC. Install a suitable Java runtime and add java.exe to PATH, then try again.", "Java est introuvable sur ce PC. Installez un environnement Java adapté et ajoutez java.exe au PATH, puis réessayez."), AppLanguage.Text("Java required", "Java requis"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
             return true;
         }
 
@@ -325,8 +369,9 @@ namespace ProjetInfo
                 else if (typeInput.SelectedIndex != 3)
                 {
                     string version = versionInput.SelectedItem.ToString();
-                    statusLabel.Text = AppLanguage.Text("Downloading Minecraft ", "Téléchargement des fichiers du serveur Minecraft ") + version + AppLanguage.Text(" server files...", "...");
-                    await DownloadVanillaServerAsync(version);
+                    var software = (LocalSoftware)softwareInput.SelectedIndex;
+                    string vanillaUrl = software == LocalSoftware.Vanilla ? await ResolveVanillaServerUrlAsync(version) : null;
+                    await LocalServerSoftware.InstallAsync(software, version, createdPath, vanillaUrl, Report);
                     File.WriteAllText(Path.Combine(createdPath, "eula.txt"), "eula=true" + Environment.NewLine);
                     if (typeInput.SelectedIndex == 1)
                     {
@@ -363,24 +408,18 @@ namespace ProjetInfo
             }
         }
 
-        private async Task DownloadVanillaServerAsync(string version)
+        private async Task<string> ResolveVanillaServerUrlAsync(string version)
         {
             if (!versionUrls.TryGetValue(version, out string metadataUrl))
                 throw new InvalidOperationException(AppLanguage.Text("The selected version was not found in the official manifest.", "La version sélectionnée est absente du manifeste officiel."));
-            using (var client = new HttpClient())
-            {
-                client.Timeout = TimeSpan.FromMinutes(5);
-                string metadata = await client.GetStringAsync(metadataUrl);
-                Match serverMatch = Regex.Match(metadata, "\\\"server\\\"\\s*:\\s*\\{[^}]*\\\"url\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
-                if (!serverMatch.Success)
-                    throw new InvalidOperationException(AppLanguage.Text("Mojang did not publish a vanilla server JAR for version ", "Mojang n’a pas publié de JAR de serveur Vanilla pour la version ") + version + ".");
-                byte[] jar = await client.GetByteArrayAsync(serverMatch.Groups[1].Value);
-                if (jar.Length < 1024)
-                    throw new InvalidDataException(AppLanguage.Text("The downloaded server JAR is unexpectedly small.", "Le JAR de serveur téléchargé est anormalement petit."));
-                File.WriteAllBytes(Path.Combine(createdPath, "server.jar"), jar);
-            }
+            string metadata = await LocalDownloads.GetStringAsync(metadataUrl);
+            Match serverMatch = Regex.Match(metadata, "\\\"server\\\"\\s*:\\s*\\{[^}]*\\\"url\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
+            if (!serverMatch.Success)
+                throw new InvalidOperationException(AppLanguage.Text("Mojang did not publish a vanilla server JAR for version ", "Mojang n’a pas publié de JAR de serveur Vanilla pour la version ") + version + ".");
+            return serverMatch.Groups[1].Value;
         }
-    }
+
+        }
 
     internal sealed class FormeParametresServeur : Form
     {
@@ -740,14 +779,12 @@ namespace ProjetInfo
             catch (InvalidOperationException) { return false; }
         }
 
-        private void StartServer()
+        private bool startInProgress;
+
+        private async void StartServer()
         {
-            if (IsRunning()) return;
-            if (!LocalServerFiles.JavaIsAvailable())
-            {
-                MessageBox.Show(this, AppLanguage.Text("Java was not found on PATH. Install Java and restart ServerHome.", "Java est introuvable dans le PATH. Installez Java et redémarrez ServerHome."), AppLanguage.Text("Java required", "Java requis"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            if (IsRunning() || startInProgress) return;
+            startInProgress = true;
             try
             {
                 string eulaPath = Path.Combine(serverDirectory, "eula.txt");
@@ -768,6 +805,9 @@ namespace ProjetInfo
                     MessageBox.Show(this, ramLimitIssue, AppLanguage.Text("RAM Limit", "Limite de RAM"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+                status.Text = AppLanguage.Text("Checking Java...", "Vérification de Java...");
+                string javaExe = await LocalJava.ResolveForServerAsync(serverDirectory, text => { if (!IsDisposed) BeginInvoke(new Action(() => status.Text = text)); });
+                if (IsDisposed) return;
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = "cmd.exe",
@@ -779,6 +819,7 @@ namespace ProjetInfo
                     RedirectStandardError = true,
                     CreateNoWindow = true
                 };
+                LocalJava.Apply(startInfo, javaExe);
                 serverProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
                 serverProcess.OutputDataReceived += (s, e) => AppendConsole(e.Data);
                 serverProcess.ErrorDataReceived += (s, e) => AppendConsole(e.Data);
@@ -791,7 +832,12 @@ namespace ProjetInfo
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, AppLanguage.Text("Could not start the server:\r\n", "Impossible de démarrer le serveur :\r\n") + ex.Message, AppLanguage.Text("Start failed", "Échec du démarrage"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed)
+                    MessageBox.Show(this, AppLanguage.Text("Could not start the server:\r\n", "Impossible de démarrer le serveur :\r\n") + ex.Message, AppLanguage.Text("Start failed", "Échec du démarrage"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                startInProgress = false;
             }
         }
 
@@ -1034,7 +1080,18 @@ namespace ProjetInfo
             }
         }
 
-        private static string CreateDefaultJvmArguments()
+        // Forge/NeoForge créent un user_jvm_args.txt dont les lignes sont en commentaire : on ajoute alors une mémoire raisonnable.
+        internal static void EnsureMemoryArguments(string directory)
+        {
+            string file = Path.Combine(directory, "user_jvm_args.txt");
+            string existing = File.Exists(file) ? File.ReadAllText(file) : string.Empty;
+            if (Regex.IsMatch(existing, @"(?m)^\s*-Xmx")) return;
+            string defaults = CreateDefaultJvmArguments();
+            if (defaults.Length == 0) return;
+            File.WriteAllText(file, existing + (existing.Length > 0 && !existing.EndsWith("\n") ? Environment.NewLine : string.Empty) + defaults);
+        }
+
+        internal static string CreateDefaultJvmArguments()
         {
             decimal safeRam = GetMaximumSafeRamGiB();
             if (safeRam < 0.5M)

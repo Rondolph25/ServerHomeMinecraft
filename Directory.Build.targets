@@ -24,6 +24,8 @@
     </EmbeddedResource>
     <Compile Remove="$(MSBuildProjectDirectory)\SshHub.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\SshHub.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\LocalHosting.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\LocalHosting.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\FoliaSetup.sh" />

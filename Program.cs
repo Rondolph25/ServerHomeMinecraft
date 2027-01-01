@@ -19,7 +19,7 @@ namespace ProjetInfo
 {
     internal static class Program
     {
-        private const bool RemoteOnly = true;
+        private const bool RemoteOnly = false;
 
         [STAThread]
         static void Main()
@@ -35,6 +35,9 @@ namespace ProjetInfo
                 MessageBox.Show("Could not prepare the application data folder next to the executable:\r\n" + AppDataPaths.Root + "\r\n\r\n" + ex.Message + "\r\n\r\nCheck that this folder is writable. Existing data has not been deleted.", "Application data", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
+
+            try { LocalPaths.MigrateLegacyServers(); }
+            catch (Exception) { }
 
             try
             {
