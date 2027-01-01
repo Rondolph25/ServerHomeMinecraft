@@ -380,9 +380,9 @@ vs/
 *.diagsession
 
 # Anti-cheat collectors: Gradle tools, build output, test servers and backups are regenerated locally
-AntiCheatCollectors/tools/
-AntiCheatCollectors/artifacts-backup/
-AntiCheatCollectors/build/
-AntiCheatCollectors/**/build/
-AntiCheatCollectors/**/.gradle/
-AntiCheatCollectors/forge1201/verification/
+2_Code_source/AntiCheatCollectors/tools/
+2_Code_source/AntiCheatCollectors/artifacts-backup/
+2_Code_source/AntiCheatCollectors/build/
+2_Code_source/AntiCheatCollectors/**/build/
+2_Code_source/AntiCheatCollectors/**/.gradle/
+2_Code_source/AntiCheatCollectors/forge1201/verification/

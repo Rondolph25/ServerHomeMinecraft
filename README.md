@@ -12,6 +12,10 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-Java-62B47A)
 ![Langues](https://img.shields.io/badge/Langues-28-informational)
 
+### 📥 [Télécharger ServerHome (zip)](1_Telechargement/server_home_minecraft_alpha.zip)
+
+Dossier [`1_Telechargement`](1_Telechargement) : l'application prête à l'emploi · Dossier [`2_Code_source`](2_Code_source) : le code source
+
 </div>
 
 ---
@@ -63,7 +67,7 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - Historique de modération et journaux.
 
 ### 🛡️ Anti-triche universel
-- Collecteurs côté serveur pour **Forge, NeoForge, Fabric et Paper** (dossier [`AntiCheatCollectors`](AntiCheatCollectors/README.md)).
+- Collecteurs côté serveur pour **Forge, NeoForge, Fabric et Paper** (dossier [`AntiCheatCollectors`](2_Code_source/AntiCheatCollectors/README.md)).
 - Analyse locale : les indices ne sont **pas des preuves**, et **aucun ban, kick ou commande n'est envoyé automatiquement**.
 
 ### 💾 Sauvegardes
@@ -116,7 +120,7 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - **Limites** : pas de tunnel (playit.gg non inclus) ; le test UDP de Bedrock est impossible ; un test depuis le même réseau local que le serveur peut être trompeur. Non disponible en mode local. Non testé de bout en bout sur un vrai serveur Ubuntu (mot de passe SSH requis).
 
 ### 📱 Application Android (télécommande)
-Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
+Le dossier [`ServerHomeMobile`](2_Code_source/ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
 - liste des serveurs, création d'un serveur **Paper** (téléchargement vérifié par SHA-256) ;
 - console (démarrer, arrêter, redémarrer, forcer l'arrêt, commandes) via `tmux` ;
@@ -140,7 +144,7 @@ dotnet build ServerHomeMobile -f net11.0-android -c Release
 
 ## 📋 Prérequis
 
-ServerHome est fourni sous forme d'un fichier `ServerHome.exe` : rien à compiler ni à installer côté Windows. **[Télécharger la version exécutable (zip)](Download/server_home_minecraft_alpha.zip)**, puis extraire le dossier où vous voulez.
+ServerHome est fourni sous forme d'un fichier `ServerHome.exe` : rien à compiler ni à installer côté Windows. **[Télécharger la version exécutable (zip)](1_Telechargement/server_home_minecraft_alpha.zip)**, puis extraire le dossier où vous voulez.
 
 ### 🖥️ Matériel nécessaire
 
