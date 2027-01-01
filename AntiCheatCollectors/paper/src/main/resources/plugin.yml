@@ -1,0 +1,6 @@
+name: ServerHomeAntiCheatTelemetry
+version: 1.0.0
+main: org.serverhome.telemetry.paper.PaperCollector
+api-version: '1.21'
+author: ServerHome
+folia-supported: true

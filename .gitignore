@@ -361,3 +361,28 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Custom exclusions (ServerHomeMinecraft)
+**/.build-work/
+.gradle/
+app.publish/
+*.exe
+!ServerHome.exe
+
+# NuGet packages (restored by Visual Studio / nuget restore)
+packages/
+
+# Visual Studio workspace caches
+vs/
+
+# Diagnostics, profiler reports and memory dumps
+*.hprof
+*.diagsession
+
+# Anti-cheat collectors: Gradle tools, build output, test servers and backups are regenerated locally
+AntiCheatCollectors/tools/
+AntiCheatCollectors/artifacts-backup/
+AntiCheatCollectors/build/
+AntiCheatCollectors/**/build/
+AntiCheatCollectors/**/.gradle/
+AntiCheatCollectors/forge1201/verification/

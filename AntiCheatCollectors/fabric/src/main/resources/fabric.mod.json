@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"serverhome_anticheat","version":"1.0.0","name":"ServerHome Anti-Cheat Telemetry","environment":"server","entrypoints":{"server":["org.serverhome.telemetry.fabric.FabricCollector"]},"depends":{"fabricloader":">=0.14.21","fabric-api":"*","minecraft":"1.21.1","java":">=21"}}

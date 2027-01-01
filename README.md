@@ -1,0 +1,114 @@
+<div align="center">
+
+# 🟩 ServerHome
+
+### Gestionnaire de serveurs Minecraft pour Ubuntu, piloté depuis Windows
+
+*Connectez-vous en SSH, installez, surveillez et optimisez vos serveurs Minecraft depuis une seule application.*
+
+![Plateforme](https://img.shields.io/badge/Windows-WinForms-0078D6?logo=windows&logoColor=white)
+![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.7.2-512BD4?logo=dotnet&logoColor=white)
+![Serveur](https://img.shields.io/badge/Serveur-Ubuntu%20%2F%20SSH-E95420?logo=ubuntu&logoColor=white)
+![Minecraft](https://img.shields.io/badge/Minecraft-Java-62B47A)
+![Langues](https://img.shields.io/badge/Langues-28-informational)
+
+</div>
+
+---
+
+## ✨ Présentation
+
+**ServerHome** est une application Windows (WinForms) qui se connecte par **SSH/SFTP** à une machine **Ubuntu** et gère vos serveurs Minecraft Java sans que vous ayez à taper de commandes : installation, modpacks, extensions, sauvegardes, joueurs, performances et surveillance anti-triche.
+
+Tout se passe sur votre serveur distant. Rien n'est installé sur le PC des joueurs.
+
+## 🚀 Fonctionnalités
+
+### 🖥️ Serveurs et connexion
+- Connexion SSH par mot de passe ou par **clé SSH** (avec activation automatique de la clé).
+- **Réutilisation des connexions SSH/SFTP** pour que l'interface reste fluide pendant les relevés.
+- Liste des serveurs avec état, démarrage, arrêt et consommation en direct.
+- Mise à jour d'Ubuntu, redémarrages planifiés et automatiques.
+- Conversion d'un serveur **vanilla vers Paper**.
+
+### 📦 Modpacks
+- Installation et **mise à jour de modpacks** (API CurseForge).
+- **Mode manuel** pour les modpacks installés à la main : l'application guide la recherche sur CurseForge tout en **conservant le monde, `server.properties`, etc.**
+
+### 🔌 Extensions, mods et plugins
+- Installation guidée de **Chunky, WorldEdit, EssentialsX, Axiom, spark, CoreProtect, GrimAC** et **DimThread**.
+- Vérification automatique de compatibilité selon le chargeur (Fabric, Forge, NeoForge, Paper…) et la version de Minecraft.
+- Bouton **Supprimer** avec confirmation pour chaque catégorie de mods/plugins.
+- Console de commandes personnalisées via **RCON**.
+
+### ⚡ Performances multi-cœurs
+- **Répartition des cœurs du processeur** entre serveurs (affinité CPU), enregistrée sur Ubuntu et appliquée à chaque démarrage.
+- Conversion vers **Folia** (désactivée automatiquement si la version de Minecraft n'est pas compatible).
+- Onglet **DimThread** : une dimension par thread, configuration automatique ou manuelle, avec un maximum égal au nombre de cœurs de la machine.
+
+### 👥 Joueurs et modération
+- Fenêtre **Informations joueur** : inventaire avec icônes d'objets, statistiques, avancements, historique.
+- Icônes d'objets (mods compris) **enregistrées sur votre PC et partagées entre tous vos serveurs**.
+- Cache de session pour passer d'un joueur à l'autre sans attendre.
+- Historique de modération et journaux.
+
+### 🛡️ Anti-triche universel
+- Collecteurs côté serveur pour **Forge, NeoForge, Fabric et Paper** (dossier [`AntiCheatCollectors`](AntiCheatCollectors/README.md)).
+- Analyse locale : les indices ne sont **pas des preuves**, et **aucun ban, kick ou commande n'est envoyé automatiquement**.
+
+### 💾 Sauvegardes
+- Sauvegardes **manuelles ou automatiques** (toutes les X heures, au choix), stockées dans le dossier `ServerHome data` d'Ubuntu.
+
+### 🌍 Langues
+- Interface complète en **français** et en **anglais**, plus 26 autres langues en traduction partielle (allemand, espagnol, italien, portugais, arabe, japonais, chinois, russe, coréen…).
+
+## 📋 Prérequis
+
+| Côté | Nécessaire |
+|------|------------|
+| **PC** | Windows 10 ou 11, .NET Framework 4.7.2 |
+| **Serveur** | Ubuntu avec accès SSH, Java adapté à la version de Minecraft, `tmux` |
+| **Optionnel** | RCON activé sur le serveur, clé d'API CurseForge |
+
+## 🔧 Compiler le projet
+
+1. Installez **Visual Studio** avec la charge de travail *Développement .NET Desktop*.
+2. Clonez le dépôt :
+   ```bash
+   git clone https://github.com/Rondolph25/ServerHomeMinecraft.git
+   ```
+3. Ouvrez `ServerHome.sln` : les paquets NuGet (SSH.NET, Costura.Fody, etc.) se restaurent automatiquement.
+4. Compilez en **Debug** ou **Release** et lancez `ServerHome.exe`.
+
+> Les jars anti-triche précompilés se trouvent dans `AntiCheatCollectors/artifacts` et sont embarqués dans l'application. Pour les recompiler, consultez le [README des collecteurs](AntiCheatCollectors/README.md).
+
+## 🗂️ Structure du dépôt
+
+```
+ServerHomeMinecraft/
+├── *.cs                    Code de l'application (fenêtres, SSH, modpacks, anti-triche…)
+├── *.sh                    Scripts embarqués exécutés sur Ubuntu (Folia, sauvegardes, cœurs CPU…)
+├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
+├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
+├── Tests/                  Tests Pester de l'anti-triche
+├── Directory.Build.targets Enregistrement des sources et ressources embarquées
+└── ServerHome.sln
+```
+
+## ⚠️ Bon à savoir
+
+- Plusieurs fonctions récentes (DimThread, Folia, répartition des cœurs, collecteurs anti-triche) ont été compilées mais **pas toutes validées sur un serveur réel**. Faites une sauvegarde avant de les utiliser.
+- Les données de l'application sont rangées dans le dossier `ServerHomeData` à côté de l'exécutable. Les icônes sont dans `%LocalAppData%\ServerHomeMinecraft\ItemIcons`.
+- Minecraft est une marque de Mojang Studios / Microsoft. Ce projet n'est affilié à aucun des deux.
+
+## 🤝 Contribuer
+
+Les idées et les retours sont les bienvenus : ouvrez une *issue* pour un bug ou une suggestion.
+
+---
+
+<div align="center">
+
+Fait avec ❤️ pour les administrateurs de serveurs Minecraft.
+
+</div>

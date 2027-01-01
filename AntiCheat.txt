@@ -1,0 +1,410 @@
+ServerHome anti-cheat review - Ubuntu/Linux servers
+==================================================
+
+English
+-------
+Scope: Ubuntu Minecraft servers managed through ServerHome's SSH interface.
+Local Windows servers and Android are intentionally not wired yet.
+New interface text is English and French only; other translation work is paused.
+
+Admin > Bans and kicks opens a read-only ban-entry category and collected kicks
+with reasons. When stopped, the server's ban file and saved history remain
+readable; new history collection is skipped with a warning, not an exception.
+Serveur arrêté : les bans et événements sauvegardés restent consultables ;
+la collecte de nouveaux événements est ignorée avec un avertissement. Ban entries can expire; plugin/IP bans are not included. Confirmed
+vanilla kick log messages are kept in existing player-history retention; observed
+commands remain labeled unconfirmed. Disconnects are not classified as kicks.
+Admin > Bans et kicks affiche les bannissements enregistrés et kicks collectés
+avec motifs, en lecture seule. Bans expirables ; bans de plugins/IP non inclus.
+Les kicks vanilla consignés sont conservés avec la rétention de l’historique.
+Les commandes restent non confirmées ; les déconnexions ne sont pas des kicks.
+
+Open Admin > Anti-cheat / manual review. Click a player name on the server home
+page to open that player's measurements and saved statistics. Players with a
+pending alert or a manual suspicious decision are red. Identity is tracked by
+UUID, not by name. A normal decision applies to the selected alert, not a
+permanent exemption for the player. Later episodes can create new alerts.
+
+Commands and mods has a ? help button for the selected extension. Recommended
+extensions display purpose descriptions and individual ? buttons, in English
+and French. Dans Commandes et mods, le bouton ? explique l’onglet sélectionné ;
+chaque extension recommandée affiche son utilité et son propre bouton d’aide.
+
+Optional CoreProtect and GrimAC tabs are available in Commands and mods and
+from anti-cheat configuration. CoreProtect records action history (Bukkit plugin,
+not movement detection); GrimAC provides independent checks (Bukkit or Fabric,
+not a Forge/NeoForge plugin). The automatic install button downloads a matching
+stable release from the official Modrinth project, verifies its hash and server
+metadata, then transfers it without overwriting existing files. Back up and stop
+the server first. The suggested-extension batch offers both with individual
+confirmation; declining keeps the original batch. Manual jar import remains.
+Unverified versions/dependencies are refused, not installed speculatively.
+Fabric Grim may require manual dependency setup or have no stable listed build.
+Confirm loading in the startup log. Review configured commands and setbacks before enabling
+it: ServerHome does not neutralize them. Its console alerts are read by the log analysis (see below).
+Without either extension, ServerHome uses its own collector and manual review.
+Without that collector too, live measurements are explicitly unavailable;
+saved reviews remain accessible. CoreProtect cannot reconstruct older history.
+
+CoreProtect et GrimAC disposent d’onglets dans Commandes et mods, accessibles
+aussi depuis la configuration anti-cheat. CoreProtect enregistre les actions
+(plugin Bukkit, pas un détecteur de mouvement). GrimAC effectue ses propres
+contrôles (Bukkit ou Fabric, pas Forge/NeoForge). Le bouton automatique télécharge
+une version stable adaptée depuis le projet officiel Modrinth, vérifie son hash
+et ses métadonnées puis la transfère sans écraser un fichier existant.
+Sauvegarde et arrêt obligatoires. Le lot suggéré propose chaque outil avec
+confirmation individuelle ; refuser conserve le lot habituel. L’import manuel
+reste disponible. Les versions/dépendances non vérifiables sont refusées.
+Grim Fabric peut nécessiter une préparation manuelle des dépendances ou ne pas
+avoir de version stable publiée. Vérifiez le chargement dans le journal.
+Vérifiez les commandes et corrections de position de Grim :
+ServerHome ne les neutralise pas ; ses alertes console sont lues par l’analyse des logs (voir plus bas).
+Sans ces extensions, le collecteur ServerHome et la revue manuelle restent
+utilisables. Sans collecteur également, les mesures sont indisponibles, jamais
+saines par défaut ; les revues enregistrées restent accessibles. CoreProtect
+ne reconstitue pas l’historique antérieur à son installation.
+
+Current enhancement target: Forge 1.20.1 only. No new Minecraft versions or
+loaders are added during this evaluation phase; existing collector jars remain
+available only where their compatibility is explicitly verified. This is a
+development scope, NOT a claim that every loader/version combination works.
+Installable support is determined only by actual jar metadata: minecraft is the
+exact build target; optional minecraftVersions is an explicit comma-separated
+list, never a wildcard. Automatic selection prefers an exact build, otherwise
+a jar explicitly listing the requested version. It never guesses compatibility
+from a neighboring version. Use Available collector versions in anti-cheat
+settings to view the exact jar coverage shipped with this copy. Check
+AntiCheatCollectors documentation for built adapters and remaining gaps.
+
+Collector platforms:
+- Paper / Spigot / Purpur: server plugin, put in plugins.
+- Fabric: server mod, requires Fabric API, put in mods.
+- Forge: server mod, put in mods.
+- NeoForge: server mod, put in mods.
+Use only an artifact built for the exact platform; there is no universal jar.
+Vanilla requires conversion to a supported platform first. Other Minecraft
+versions are not automatically considered compatible. See AntiCheatCollectors
+for collector source, pinned dependencies and build instructions.
+
+Forge production-name bindings were statically checked against the official
+patched Forge 52.1.14 server jar (54 checks). This is NOT a successful Minecraft
+server startup or Mixin transformation test. Real combat and client handshakes
+remain untested. Until the actual damage hook is observed, Forge combat is
+reported unavailable, not as zero/clean. Short programmatic mod teleports may
+miss grace periods, and custom damage overrides can bypass hooks. All four
+collectors still require in-game validation on their actual server platform.
+
+Missing verified builds are reported as warnings without installing or upgrading
+anything. Absence of a collector is never a clean verdict. Une combinaison sans
+build fourni vérifié est refusée avec un avertissement sans installation ni mise
+à niveau du serveur ; l’absence de collecteur n’est jamais un verdict sain.
+
+Installation is explicit, never automatic on opening the page. Back up and stop
+the server. Click Install matching collector automatically and confirm: the
+server loader/version selects a verified jar from AntiCheatCollectors beside
+ServerHome.exe, with no file search or Internet download. These ServerHome jars
+are supplied with the application, not hosted online. Alternatively use Choose
+a custom collector and the example button. Example: rebuild the Paper sources
+with Java 21 for Paper 1.21.1, keeping schema=1, loader=paper, minecraft=1.21.1,
+all snapshot fields and real measurements; import your custom jar after testing
+on a separate server. Do not add automatic sanctions. Use thresholds instead
+if you only need to adjust sensitivity. The installer verifies
+its marker, platform metadata and the last startup log. It rejects running
+servers, unsupported versions, unknown loaders and existing collector jars.
+Restart the server, then check live measurements and the startup log. A copied
+jar alone is not proof that the collector loaded. Removal is manual while the
+server is stopped. No real server is changed during development tests.
+
+Configure each threshold using observed normal play on YOUR server. All three
+rules start disabled (0); there are no invented universal safe limits for mods.
+Horizontal speed: traveled horizontal distance per real second.
+Elytra speed: traveled three-dimensional distance per real second during a
+continuous gliding interval. Legitimate firework boosts/mod mechanics can be fast.
+Combat: successful melee damage events per real second, NOT clicks, attack
+packets, reach, aim accuracy or a complete combat-cheat detector.
+
+An alert needs three consecutive, distinct collector intervals over its enabled
+threshold. Missing/duplicate intervals do not fabricate evidence. Lag outside
+18-22 ticks/s, collector exemptions and unavailable metrics are excluded. Join,
+teleport, world change, knockback, movement effects and special movement states
+must be interpreted in context. These protections reduce false positives; they
+cannot establish that every modded movement is normal. An alert is an indication
+for a human, never proof of cheating. Nothing bans, kicks or sends punishment
+commands. There is no internet ranking or automatic verdict.
+
+The detail view highlights the triggering metric and threshold and preserves
+all three measured intervals, context, source, timestamp, UUID and human decision.
+Normal / Suspicious buttons record a manual decision with an optional note.
+Thresholds, reviews, journal and calibration data persist per server on the Ubuntu server in
+/home/<user>/ServerHomeData/anticheat/<server name>/ (state.json, journal.log, baseline.csv),
+using atomic writes and conflict detection. Old local files are imported once if the server has none. Up to 500 alerts are retained; the
+oldest reviewed alerts are removed when necessary, never silently discarding a
+full pending review queue. Reopening a server restores the reviews. Monitoring
+requires the server home window to remain visible/open. Stale, unsupported or
+malformed data is reported as unavailable, never as a clean player verdict.
+
+The same server folder also holds signals.log (analysis findings, 30 days), suspects.log (every player
+who reached a suspicion level, with the peak level, cheats and reasons, 90 days, shown in the "Suspect
+register" tab) and inventory.log (inventory snapshots, 60 days). Everything is review-only.
+Duplication and item hacks: playerdata files of online players are re-read every 5 minutes (1.20 and 1.21
+NBT, shulker boxes, bundles, ender chest). Flags: impossible items (bedrock, command blocks, spawners,
+spawn eggs), stacks above the vanilla limit, enchantments above the vanilla maximum, several dragon eggs,
+and valuable items gained between two snapshots that picked-up/crafted statistics do not explain (from
+the second check). Ops and creative players are exempt. "Analyze logs and statistics" also looks for
+duplicated-entity messages, reconnect bursts (6+ logins in 10 minutes), repeated invalid-packet kicks
+and accounts sharing an IP address (masked, never saved), and audits server.properties / paper / spigot
+settings and missing anti-cheat or logging plugins. Limits: chest withdrawals look like gains, plugins with
+custom enchantments or spawners cause false positives, and duplication can only be inferred indirectly;
+prevention needs a packet-level anti-cheat (GrimAC) plus CoreProtect.
+External anti-cheat alerts: the log analysis also reads what packet-level plugins (Grim, Vulcan, Matrix, NoCheatPlus,
+Spartan, Themis, Intave...) print to the console (the plugin must print its alerts there). Only lines that START with the
+plugin name are accepted, so a player cannot forge one in chat or with /me. The check name is classified (speed, fly,
+kill-aura, reach, auto-click, scaffold, nuker, x-ray, timer, velocity...) and becomes one signal per player, cheat type
+and day; the weight grows slowly with the alert count and depends on the plugin's reliability. Chat, spam and command checks are ignored, as are unknown check names without a violation level. A single alert stays at
+Watch. Lines for a punishment (kick, ban) count as a proof. When an external plugin and ServerHome's own indicators
+flag the same cheat (for example Grim speed + constant high speed), this counts as a proof and raises the score.
+Alerts that follow a "Can't keep up!" message within 15 s are ignored (lag), as are ServerHome's own movement log
+messages. Statistics-based findings are skipped for server operators (creative mode, flight, WorldEdit). New own
+indicators: extreme reach (over 5 blocks in at least 2 samples) and blocks placed per hour (scaffold / FastPlace).
+Limits: the Paper, Fabric, Forge and NeoForge collectors were not extended (no new live metrics); alert formats of
+plugins other than Grim and Vulcan are only partly verified; weights and thresholds are conservative estimates.
+Modpacks (Forge, NeoForge, Fabric): log dates in Forge format ("[04sept.2026 23:41:34.542]", month in the server language) are read;
+duplicated-UUID messages about multi-part mod entities (dragon parts) are ignored; items from mods (other than minecraft:)
+are not checked against vanilla stack and enchantment limits; allow-flight=true is only informational when a mods folder exists.
+Grim and Vulcan do not exist for Forge/NeoForge, so only ServerHome's own indicators apply there.
+Any version, any modpack (full analysis): statistics from before 1.13 ("stat.walkOneCm"...) are converted and read like the
+current ones; progression (world/advancements, 1.12+) is checked for impossible states (a Nether/End advancement without
+having entered that dimension, the End reached under 30 minutes or the dragon killed under 60 minutes after the first
+advancement, 25+ advancements in one minute; recipes and mod advancements are ignored); sustained flight is flagged from
+statistics (25,000+ blocks in the air, elytra excluded, at 30+ blocks per jump); inventories are also checked for
+unbreakable vanilla items, absurd attribute modifiers (500+), custom potion effects (level 6+ or over 1 hour) and
+fireworks with flight 4+ (proofs for the last three), enchantments of pre-1.13 items (numeric ids) and, in the player
+file, a position beyond 30 million blocks or an experience level of 20,000+; crash-reports of the last 30 days are read
+and a crash that names a player as the entity being processed becomes a signal (crash exploit, but also mod bugs).
+Operators are ignored for statistics and progression. Limits: items of mods are never judged by vanilla rules, jetpacks,
+wings, creative mode and fly plugins fake the flight indicator, datapacks and staff commands fake progression, and
+nothing else here is a proof without corroboration from another family.Automatic check: while the collector answers (server online) and the server window is open, recent logs
+(latest.log), statistics and linked accounts are re-analyzed every X minutes (3, 5, 10, 15, 30 or 60; default
+10; Configuration tab; saved per server in auto.cfg) and inventories are re-read every 5 minutes at most.
+"Off" stops both. A player reaching the Suspect level for the first time is shown in the status bar and logged.
+The full analysis (older logs, configuration audit) stays manual.
+Player file and safe status: in the Suspicion and Suspect register tabs, "Player file..." shows everything known
+about a player (level, reasons, findings, live indicators, review alerts) with ready-to-run CoreProtect and
+GrimAC commands, and can be copied or saved as text. "Mark as safe..." (with an optional note, saved in
+cleared.log) makes the player's past signals, repeats and statistics-based findings (ore ratio, speed, nuker,
+PvP, linked accounts) be ignored; only new live indicators and findings count again, so a player who starts
+cheating later reappears. "Confirm cheater..." records your own verdict (with a note): the player is shown as Cheater
+whatever the score until you use "Remove verdict", which undoes either verdict. Safe players are greyed in the register.
+Suspicion levels: Safe (no signal), Watch (score 2+), Suspicious (4+), Very suspicious (7+) and Cheater. The automatic
+Cheater level needs a score of 12+, at least two signal families AND a proof (illegal item, repeat on several days,
+alert confirmed as suspicious by review) or four converging indicators; a single family never reaches it. The status bar
+reports each new or higher level from Suspicious up. Nothing is ever sanctioned automatically: levels are a review order.
+
+Collectors keep a bounded atomic snapshot in the server root at
+serverhome-anticheat/snapshot.json. ServerHome reads it via SSH/SFTP. Player names,
+UUIDs and gameplay measurements remain in that server file and the local review
+file. No external upload or client mod is needed. Restrict access to both files.
+Server and PC clocks must be synchronized (15-second freshness tolerance).
+
+Regression command after building ServerHome.exe into an isolated output folder:
+  & .\Tests\AntiCheat.Tests.ps1 -AssemblyPath '<isolated output>\ServerHome.exe'
+The tests use synthetic players and isolated settings; they do not connect SSH,
+start Minecraft, upload diagnostics or install on a real server. Compiling a jar
+and validating the schema does not replace runtime tests on each actual loader.
+
+Français
+--------
+Périmètre : serveurs Minecraft Ubuntu administrés via SSH dans ServerHome.
+Les serveurs Windows locaux et Android ne sont pas intégrés pour le moment.
+Les nouveautés sont uniquement en français et en anglais ; traductions en pause.
+
+Ouvrez Admin > Anti-cheat / revue manuelle. Cliquez sur un nom dans l’accueil
+serveur pour ses mesures et statistiques enregistrées. Les joueurs à examiner
+ou marqués suspects manuellement sont rouges. Leur identité est l’UUID, pas le
+nom. Une décision Normal concerne cette alerte, pas une exemption permanente.
+
+Cible actuelle de l’amélioration : Forge 1.20.1 uniquement. Aucune nouvelle
+version Minecraft ni aucun nouveau chargeur ne sont ajoutés pendant cette phase
+d’évaluation ; les jars de collecteur existants restent disponibles uniquement
+lorsque leur compatibilité est explicitement vérifiée. Ce périmètre de
+développement ne garantit PAS le fonctionnement de toutes les combinaisons.
+Les métadonnées des jars fournis font foi : minecraft indique la version de
+compilation ; minecraftVersions peut lister les versions vérifiées explicitement,
+séparées par des virgules, jamais un joker. L’installation préfère le build
+exact, sinon un jar déclarant explicitement la version demandée. Aucune
+compatibilité n’est déduite d’une version voisine. Le bouton Versions des
+collecteurs disponibles affiche la couverture exacte de cette distribution.
+Consultez AntiCheatCollectors pour les adaptateurs compilés et lacunes restantes.
+Plugin Paper/Spigot/Purpur dans plugins ; mod Fabric, Forge ou NeoForge dans
+mods. Les exigences Java et Fabric API dépendent du build. Il n’existe
+pas de jar universel. Vanilla doit d’abord être converti. Les autres versions
+Minecraft ne sont pas supposées compatibles. Les sources et dépendances figées
+se trouvent dans AntiCheatCollectors.
+
+Les bindings de production Forge ont été vérifiés statiquement sur le jar
+serveur officiel corrigé Forge 52.1.14 (54 vérifications). Cela ne prouve PAS
+le démarrage de Minecraft ni l’application réelle des Mixins. Combat et
+connexion des clients restent à tester en jeu. Avant observation du véritable
+hook de dégâts, le combat Forge est indiqué indisponible, jamais sain ou nul.
+Les téléportations courtes effectuées par des mods peuvent éviter la période
+de grâce ; certains remplacements de dégâts peuvent contourner les hooks.
+Les quatre collecteurs doivent encore être validés sur leur plateforme réelle.
+
+Sauvegardez et arrêtez le serveur avant d’installer. Le bouton Installer
+ automatiquement le collecteur adapté détecte chargeur et version et sélectionne
+un jar vérifié dans AntiCheatCollectors à côté de ServerHome.exe. Confirmation
+obligatoire, sans recherche de fichier ni téléchargement Internet : les jars
+ServerHome sont fournis avec l’application, pas hébergés en ligne.
+Le bouton Choisir un collecteur personnalisé conserve l’import avancé, avec
+un bouton Exemple. Par exemple, recompilez les sources Paper avec Java 21 pour
+Paper 1.21.1, en conservant schema=1, loader=paper, minecraft=1.21.1, tous les
+champs du snapshot et des mesures réelles. Testez sur un serveur séparé avant
+import. N’ajoutez pas de sanctions automatiques. Pour changer uniquement la
+sensibilité, utilisez les seuils sans modifier le jar. Le programme
+vérifie métadonnées, chargeur et dernier démarrage, sans écraser un collecteur
+existant. Redémarrez puis vérifiez les mesures et le journal : un fichier copié
+ne prouve pas qu’il a été chargé. Retrait manuel à l’arrêt. Aucun serveur réel
+n’est modifié par les tests de développement.
+
+Calibrez les seuils sur le jeu normal de VOTRE serveur. 0 désactive une règle ;
+aucun seuil universel n’est inventé pour les mods. Vitesse horizontale en blocs/s,
+vitesse 3D en vol continu en élytres, coups de mêlée ayant réellement causé des
+dégâts/s. Les coups ne représentent pas les clics, les paquets d’attaque, la
+portée ou la précision. Fusées et mouvements moddés peuvent être légitimes.
+
+Trois intervalles distincts consécutifs doivent dépasser le seuil. Lag hors
+18-22 ticks/s, exemptions et mesures indisponibles sont exclus. Les données
+anciennes ou invalides sont signalées, jamais considérées comme un joueur sain.
+Les mesures sont des indices : contexte et mods doivent être examinés par un
+humain. Aucun ban, kick, commande de sanction ou verdict automatique.
+
+La fenêtre conserve les trois mesures, met en rouge la valeur concernée et son
+seuil, et permet Normal / Suspect avec une note. Historique et réglages sont
+persistants par serveur sur Ubuntu dans /home/<utilisateur>/ServerHomeData/anticheat/<nom du serveur>/
+(state.json, journal.log, baseline.csv), avec écriture atomique et détection de conflit. Les anciens
+fichiers locaux sont importés une fois si le serveur n'en a pas (la copie locale est conservée). Limite de 500 alertes : les plus anciennes déjà
+examinées sont retirées si nécessaire ; une file entièrement en attente n’est
+pas supprimée silencieusement. Surveillance uniquement avec l’accueil serveur
+visible/ouvert. Les horloges du PC et du serveur doivent être synchronisées.
+
+Le collecteur produit serverhome-anticheat/snapshot.json à la racine du serveur.
+Les noms, UUID et mesures restent sur le serveur et dans le fichier local de
+revue, sans envoi externe. Aucun mod client requis. Protégez l’accès aux fichiers.
+Les tests de régression utilisent des données fictives, sans SSH ni installation.
+Compilation et validation de schéma ne remplacent pas les tests en jeu sur
+chaque chargeur et sur votre serveur réel.
+
+Calibrage et analyse (onglet Configuration et bouton Analyser) :
+- Calibrage : la case « Enregistrer les mesures pour le calibrage » écrit les mesures
+  en direct dans baseline.csv du dossier anti-cheat du serveur (sur Ubuntu, 20 Mo max, envoi
+  toutes les minutes et à l'arrêt ou à la fermeture de la fenêtre). « Calculer les seuils » propose
+  p99.9 + 25 % sans enregistrer ; les joueurs suspects ou exclus sont ignorés.
+- Analyser logs et statistiques (lecture seule SFTP) : compte les messages du serveur
+  « moved too quickly », « moved wrongly », « kicked for floating too long » et
+  « tried to attack an invalid entity » (vitesse, vol, attaques invalides) dans
+  logs/latest.log et les 9 archives .log.gz récentes, puis calcule un ratio x-ray
+  (minerais rares / pierre minée) depuis world/stats. Ce sont des indicateurs, pas des
+  preuves : lag, perles, boosts, minage en tranchée et mods les faussent.
+- Indicateurs avancés (onglet du même nom, collecteur Paper 1.20.1 et 1.21.1 reconstruit) :
+  champs facultatifs advancedAvailable, hoverTicks (ticks en l’air sans chuter, vérifié côté
+  serveur et non via le drapeau « au sol » du client), maxReach (portée jusqu’à la hitbox),
+  offAxisHits (coups à plus de 90° du regard) et hitGapCount/Mean/Std (rythme entre coups).
+  Le lecteur les traite comme facultatifs : les anciens collecteurs continuent de fonctionner
+  sans ces indicateurs. Vol : 30 ticks ou plus sur 3 intervalles ; portée > 4,0 blocs sur 3 des
+  10 derniers intervalles ; 3 coups hors champ de vision ; auto-clic : écart-type des
+  intervalles < 0,75 tick sur 12 coups ou plus (indice faible : les coups réussis ne sont pas
+  des clics). Revue manuelle uniquement, aucune sanction ; événements gardés en mémoire.
+- Vitesse constante et comparaison entre joueurs (indicateurs en direct, tous collecteurs car ils
+  n’utilisent que la vitesse horizontale de base) : « speedlock » = vitesse >= 8 blocs/s sur 8
+  mesures consécutives (16 s) avec une variation < 4 % ; « peer » = moyenne des 6 dernières
+  mesures >= 7 blocs/s, >= 1,8 fois la médiane des autres joueurs et à plus de 6 écarts
+  robustes (MAD) au-dessus, avec au moins 5 joueurs mesurés. Les contextes exclus (véhicule,
+  vol créatif, téléportation, effets de vitesse) remettent la série à zéro. Un sprint-saut sur
+  glace peut déclencher « speedlock » : à vérifier à la main.
+- Profil d’activité (dans « Analyser logs et statistiques », fichiers world/stats) : pour les joueurs
+  de 2 h de jeu ou plus, signale une vitesse moyenne au sol >= 2,5 blocs/s sur tout le temps de jeu
+  (marche + sprint + accroupi ; vol, élytres, bateaux et montures ont leurs propres compteurs),
+  >= 15 000 blocs minés par heure (nuker / fast-break) et >= 20 kills de joueurs avec un ratio
+  kills/morts >= 10 (PvP anormal). Ces constats alimentent l’onglet Suspicion (Vitesse, Nuker / FastBreak,
+  PvP anormal). Potions de vitesse, construction en créatif, duels et automatisation les faussent.
+- Journal et récidive : chaque indicateur en direct (vol, portée, angle, auto-clic, vitesse constante,
+  vitesse supérieure aux autres) est aussi écrit dans journal.log du dossier anti-cheat du serveur (sur Ubuntu,
+  30 jours, 3000 entrées max, lignes invalides ignorées). L’onglet « Indicateurs avancés » affiche ce
+  journal. Un même indicateur (hors auto-clic) relevé sur 2 jours différents ou plus ajoute un signal
+  « Répété sur N jours » au score (poids 0,75 x N - 0,5, plafonné à 2,5) ; il ne compte pas comme une
+  famille supplémentaire pour le multiplicateur. Les joueurs signalés dans les dernières 24 h
+  apparaissent en rouge dans la liste des joueurs.
+- Onglet Suspicion : fusionne alertes, indicateurs en direct, constats des logs (attaques
+  invalides, vols, déplacements rapides) et ratio x-ray de la dernière analyse en un score
+  par joueur. Chaque type de signal compte une fois (répétitions amorties, plafond x2), les
+  indicateurs en direct perdent la moitié de leur poids toutes les 15 minutes, les alertes
+  non revues toutes les 6 h, les alertes marquées suspectes jamais. Deux familles
+  (mouvement, combat, monde) multiplient le score par 1,4 et trois par 1,8. Niveaux : sûr (aucun signal),
+  >= 2 à surveiller, >= 4 suspect, >= 7 très suspect, et tricheur : score >= 12, au moins deux familles ET une preuve
+  (objet illégal, récidive sur plusieurs jours, alerte confirmée suspecte en revue) ou quatre indicateurs concordants ;
+  une seule famille n’atteint jamais ce niveau. C’est un ordre de revue, jamais une sanction ;
+  les seuils sont des valeurs de départ à ajuster avec « Calibrer ».
+- Registre, duplication et triche d’objets : le dossier du serveur contient aussi signals.log (constats de
+  l’analyse, 30 jours), suspects.log (chaque joueur ayant atteint un niveau de suspicion, avec le niveau le plus haut,
+  les triches et les raisons, 90 jours, affiché dans l’onglet « Registre des suspects ») et inventory.log
+  (instantanés d’inventaire, 60 jours). Les fichiers playerdata des joueurs en ligne sont relus toutes les
+  5 minutes (NBT 1.20 et 1.21, shulkers, bundles, ender chest) : objets impossibles (bedrock, command blocks,
+  spawners, œufs), piles au-dessus de la limite vanilla, enchantements au-dessus du maximum, plusieurs œufs de
+  dragon, et objets de valeur gagnés entre deux instantanés sans que les statistiques ramassé/fabriqué
+  l’expliquent (dès la 2e vérification). Les opérateurs et joueurs en créatif sont exemptés. « Analyser logs et
+  statistiques » cherche aussi les messages d’entités dupliquées, les rafales de reconnexion (6 connexions ou
+  plus en 10 minutes), les expulsions répétées pour paquets invalides et les comptes partageant une IP
+  (masquée, jamais enregistrée), et audite server.properties / paper / spigot ainsi que l’absence de plugin
+  anti-cheat ou de journalisation. Limites : un retrait de coffre ressemble à un gain, les enchantements ou
+  spawners de plugins donnent des faux positifs, et la duplication ne se déduit qu’indirectement ; la
+  prévention demande un anti-cheat au niveau des paquets (GrimAC) et CoreProtect.
+- Alertes des anti-cheats externes : l’analyse des logs lit aussi ce que les plugins au niveau des paquets (Grim,
+  Vulcan, Matrix, NoCheatPlus, Spartan, Themis, Intave...) écrivent dans la console (le plugin doit y afficher ses
+  alertes). Seules les lignes qui COMMENCENT par le nom du plugin sont acceptées : un joueur ne peut pas en forger une
+  dans le chat ou avec /me. Le nom du contrôle est classé (vitesse, vol, kill-aura, reach, auto-clic, scaffold, nuker,
+  x-ray, timer, velocity...) et devient un signal par joueur, type de triche et jour ; le poids croît lentement avec
+  le nombre d’alertes et dépend de la fiabilité du plugin. Les contrôles de chat, de spam et de commandes sont ignorés, de même que les noms de contrôle inconnus sans niveau de violation. Une alerte isolée reste à Surveillance. Une ligne de
+  sanction (kick, ban) compte comme une preuve. Quand un plugin externe et les indicateurs propres de ServerHome
+  visent la même triche (par exemple vitesse Grim + vitesse constante élevée), cela compte comme une preuve et
+  augmente le score. Les alertes qui suivent un message « Can’t keep up! » dans les 15 s sont ignorées (lag), de même
+  que les messages de déplacement des logs de ServerHome. Les constats fondés sur les statistiques sont ignorés pour
+  les opérateurs (créatif, vol, WorldEdit). Nouveaux indicateurs propres : portée extrême (plus de 5 blocs dans au
+  moins 2 échantillons) et blocs posés par heure (scaffold / FastPlace). Limites : les collecteurs Paper, Fabric,
+  Forge et NeoForge n’ont pas été étendus (pas de nouvelles mesures en direct) ; les formats d’alertes des plugins
+  autres que Grim et Vulcan ne sont que partiellement vérifiés ; poids et seuils sont des estimations prudentes.
+  Modpacks (Forge, NeoForge, Fabric) : les dates de logs au format Forge (« [04sept.2026 23:41:34.542] », mois dans la
+  langue du serveur) sont lues ; les messages d’UUID dupliqué des entités multi-parties de mods (parties de dragon) sont
+  ignorés ; les objets de mods (hors minecraft:) ne sont pas comparés aux limites vanilla de pile et d’enchantement ;
+  allow-flight=true n’est qu’une information quand un dossier mods existe. Grim et Vulcan n’existent pas pour
+  Forge/NeoForge : seuls les indicateurs propres à ServerHome s’y appliquent.
+  Toute version, tout modpack (analyse complète) : les statistiques d’avant la 1.13 (« stat.walkOneCm »...) sont
+  converties et lues comme les actuelles ; la progression (world/advancements, 1.12+) est vérifiée (succès du Nether ou de
+  l’End sans être entré dans la dimension, End atteint en moins de 30 minutes ou dragon tué en moins de 60 minutes après
+  le premier succès, 25 succès ou plus en une minute ; recettes et succès de mods ignorés) ; le vol soutenu est repéré par
+  les statistiques (25 000 blocs ou plus en l’air, élytres exclues, à 30 blocs ou plus par saut) ; les inventaires sont
+  aussi vérifiés pour les objets vanilla incassables, les modificateurs d’attributs absurdes (500 ou plus), les effets de
+  potion personnalisés (niveau 6 ou plus, ou plus d’1 h) et les feux d’artifice de vol 4 ou plus (preuves pour ces trois
+  derniers), les enchantements des objets d’avant la 1.13 (identifiants numériques) et, dans le fichier joueur, une
+  position au-delà de 30 millions de blocs ou un niveau d’expérience de 20 000 ou plus ; les rapports de crash des 30
+  derniers jours sont lus et un crash qui désigne un joueur comme entité en cours de traitement devient un signal (exploit
+  de crash, mais aussi bug de mod). Les opérateurs sont ignorés pour les statistiques et la progression. Limites : les
+  objets de mods ne sont jamais jugés selon les règles vanilla, jetpacks, ailes, créatif et plugins de vol faussent
+  l’indicateur de vol, les datapacks et les commandes du staff faussent la progression, et rien d’autre n’est une preuve sans corroboration par une autre famille.- Contrôle automatique : tant que le collecteur répond (serveur en ligne) et que la fenêtre du serveur est
+  ouverte, les logs récents (latest.log), les statistiques et les comptes liés sont réanalysés toutes les X minutes
+  (3, 5, 10, 15, 30 ou 60 ; 10 par défaut ; onglet Configuration ; enregistré par serveur dans auto.cfg) et les
+  inventaires relus toutes les 5 minutes au plus. « Désactivé » arrête les deux. Un joueur atteignant pour la
+  première fois le niveau Suspect s’affiche dans la barre d’état et est journalisé. L’analyse complète (anciens
+  logs, audit de configuration) reste manuelle.
+- Dossier du joueur et statut sûr : dans les onglets Suspicion et Registre des suspects, « Dossier du joueur... »
+  affiche tout ce qui est connu (niveau, raisons, constats, indicateurs en direct, alertes de revue) avec des
+  commandes CoreProtect et GrimAC prêtes à lancer, copiable ou enregistrable en texte. « Marquer comme sûr... »
+  (note facultative, enregistré dans cleared.log) fait ignorer les signaux passés, la récidive et les constats
+  basés sur les statistiques (minerais, vitesse, nuker, PvP, comptes liés) ; seuls les nouveaux indicateurs en
+  direct et constats comptent à nouveau, donc un joueur qui se met à tricher réapparaît. « Confirmer
+  tricheur... » enregistre votre propre verdict (note facultative) : le joueur est affiché Tricheur quel que soit le score
+  tant que vous ne le retirez pas ; « Retirer le verdict » annule l’un ou l’autre verdict (le verdict tricheur n’est pas
+  inscrit comme pic dans l’historique). Les joueurs sûrs sont grisés dans le registre, les tricheurs en rouge foncé.
+  La barre d’état signale chaque niveau nouveau ou plus élevé à partir de Suspect.
+- Limites : Fabric, Forge et NeoForge n’ont pas été reconstruits (pas de toolchain ici) et
+  n’envoient pas encore ces champs ; ils doivent être recompilés puis testés en jeu. Le
+  collecteur Paper recompilé n’a pas été lancé sur un vrai serveur.

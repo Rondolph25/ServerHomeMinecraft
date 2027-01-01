@@ -1,0 +1,79 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54'; id 'java' }
+def targets = [
+    '1.20.1': [forge: '47.4.5', major: '47', java: 17, reobf: true, next: '1.20.2', server: 'verification/server'],
+    '1.20.2': [forge: '48.1.0', major: '48', java: 17, reobf: true, next: '1.20.3', server: 'verification/server-1.20.2'],
+    '1.20.4': [forge: '49.2.13', major: '49', java: 17, reobf: true, next: '1.20.5', server: 'verification/server-1.20.4'],
+    '1.20.6': [forge: '50.2.17', major: '50', java: 21, reobf: false, next: '1.20.7', server: 'verification/server-1.20.6'],
+    '1.21': [forge: '51.0.33', major: '51', java: 21, reobf: false, next: '1.21.1', server: 'verification/server-1.21']
+]
+def targetMinecraft = providers.gradleProperty('forgeMinecraft').getOrElse('1.20.1')
+def target = targets[targetMinecraft]
+if (target == null) throw new GradleException("Unsupported Forge build target: ${targetMinecraft}")
+def artifactName = "serverhome-anticheat-forge-${targetMinecraft}.jar"
+java { toolchain { languageVersion = JavaLanguageVersion.of(target.java) } }
+minecraft { mappings channel: 'official', version: targetMinecraft }
+repositories { mavenCentral() }
+dependencies { minecraft "net.minecraftforge:forge:${targetMinecraft}-${target.forge}" }
+sourceSets.main.java.srcDir '../common/src/main/java'
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = target.java }
+processResources {
+    inputs.property('targetMinecraft', targetMinecraft)
+    inputs.property('forgeVersion', target.forge)
+    filesMatching('serverhome-collector.properties') { filter { it == 'minecraft=1.20.1' ? "minecraft=${targetMinecraft}" : it } }
+    filesMatching('**/mods.toml') {
+        filter {
+            it.replace('loaderVersion="[47,)"', "loaderVersion=\"[${target.major},)\"")
+              .replace('versionRange="[47,48)"', "versionRange=\"[${target.major},${target.major.toInteger() + 1})\"")
+              .replace('versionRange="[1.20.1,1.20.2)"', "versionRange=\"[${targetMinecraft},${target.next})\"")
+        }
+    }
+}
+tasks.register('forge1201SyntheticTests', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.serverhome.telemetry.Forge1201SignalTest'
+    args layout.buildDirectory.dir('forge1201-synthetic-test-output').get().asFile
+}
+tasks.named('check') { dependsOn tasks.named('forge1201SyntheticTests') }
+def asmLibraries = file('verification/server/libraries')
+def verificationLibraries = file("${target.server}/libraries")
+def asmJar = file("$asmLibraries/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar")
+def asmTreeJar = file("$asmLibraries/org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar")
+def patchedForgeServer = file("$verificationLibraries/net/minecraftforge/forge/${targetMinecraft}-${target.forge}/forge-${targetMinecraft}-${target.forge}-server.jar")
+tasks.register('compile1201ProductionBindings', JavaCompile) {
+    source = files('Verify1201ProductionBindings.java')
+    classpath = files(asmJar, asmTreeJar)
+    destinationDirectory = layout.buildDirectory.dir('verification/classes')
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+tasks.register('verify1201ProductionBindings', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('compile1201ProductionBindings'), tasks.named(target.reobf ? 'reobfJar' : 'jar')
+    classpath = files(layout.buildDirectory.dir('verification/classes'), asmJar, asmTreeJar)
+    mainClass = 'Verify1201ProductionBindings'
+    args patchedForgeServer, verificationLibraries, (target.reobf ? layout.buildDirectory.file('reobfJar/output.jar').get().asFile : layout.buildDirectory.file("libs/serverhome-anticheat-forge-${targetMinecraft}-unverified.jar").get().asFile)
+}
+tasks.register('publish1201Artifact', Copy) {
+    dependsOn tasks.named('verify1201ProductionBindings'), tasks.named('check')
+    from(target.reobf ? layout.buildDirectory.file('reobfJar/output.jar') : layout.buildDirectory.file("libs/serverhome-anticheat-forge-${targetMinecraft}-unverified.jar"))
+    into file('../artifacts')
+    rename { artifactName }
+}
+tasks.named('assemble') { finalizedBy tasks.named('publish1201Artifact') }
+jar { archiveFileName = "serverhome-anticheat-forge-${targetMinecraft}-unverified.jar"; if (target.reobf) finalizedBy 'reobfJar' }
+
+// NeoForge 1.20.1 (47.1.x) keeps the Forge package names, SRG names and the "forge" mod id: the Forge 1.20.1 jar is checked against its real patched server too.
+if (targetMinecraft == '1.20.1') {
+    def neoForgeServer = file('verification/server-neoforge-1.20.1/libraries')
+    def patchedNeoForgeServer = file("$neoForgeServer/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-server.jar")
+    tasks.register('verifyNeoForge1201Bindings', JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('compile1201ProductionBindings'), tasks.named('reobfJar')
+        classpath = files(layout.buildDirectory.dir('verification/classes'), asmJar, asmTreeJar)
+        mainClass = 'Verify1201ProductionBindings'
+        args patchedNeoForgeServer, neoForgeServer, layout.buildDirectory.file('reobfJar/output.jar').get().asFile
+    }
+    tasks.named('publish1201Artifact') { dependsOn tasks.named('verifyNeoForge1201Bindings') }
+}

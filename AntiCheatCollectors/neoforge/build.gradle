@@ -1,0 +1,23 @@
+plugins { id 'net.neoforged.moddev' version '2.0.80'; id 'java' }
+def targets = [
+    '1.20.4': [neoforge: '20.4.253', java: 17, source: 'nf204'],
+    '1.20.6': [neoforge: '20.6.144', java: 21, source: 'nf206'],
+    '1.21': [neoforge: '21.0.167', java: 21, source: 'main'],
+    '1.21.1': [neoforge: '21.1.172', java: 21, source: 'main']
+]
+def targetMinecraft = providers.gradleProperty('neoforgeMinecraft').getOrElse('1.21.1')
+def target = targets[targetMinecraft]
+def sourceOverride = providers.gradleProperty('neoforgeSource').orNull
+if (target != null && sourceOverride != null) target = target + [source: sourceOverride]
+if (target == null) throw new GradleException("Unsupported NeoForge build target: ${targetMinecraft}")
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+neoForge { version = target.neoforge }
+sourceSets.main.java.srcDirs = ['../common/src/main/java', "src/${target.source}/java"]
+sourceSets.main.resources.srcDirs = ["src/${target.source}/resources"]
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = target.java }
+processResources {
+    inputs.property('targetMinecraft', targetMinecraft)
+    filesMatching('**/neoforge.mods.toml') { filter { targetMinecraft == '1.21' ? it.replace('[21.1.172,)', '[21.0,21.1)').replace('[1.21.1,1.21.2)', '[1.21,1.21.1)') : it } }
+    filesMatching('serverhome-collector.properties') { filter { it == 'minecraft=1.21.1' ? "minecraft=${targetMinecraft}" : it } }
+}
+jar { archiveFileName = "serverhome-anticheat-neoforge-${targetMinecraft}.jar"; destinationDirectory = file('../artifacts') }

@@ -1,0 +1,59 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'ServerHome'">
+    <Compile Remove="$(MSBuildProjectDirectory)\AntiCheat.cs;$(MSBuildProjectDirectory)\AntiCheatInstallation.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\AntiCheat.cs;$(MSBuildProjectDirectory)\AntiCheatInstallation.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\ModerationHistoryDialog.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\ModerationHistoryDialog.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\InventoryView.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\InventoryView.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\ItemIconFetcher.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\ItemIconFetcher.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\InfoListView.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\InfoListView.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\ServerBackup.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\ServerBackup.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\ServerBackup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\ServerBackup.sh">
+      <LogicalName>ServerHome.ServerBackup.sh</LogicalName>
+    </EmbeddedResource>
+    <Compile Remove="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\CpuAffinity.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\CpuAffinity.sh">
+      <LogicalName>ServerHome.CpuAffinity.sh</LogicalName>
+    </EmbeddedResource>
+    <Compile Remove="$(MSBuildProjectDirectory)\SshHub.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\SshHub.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\FoliaSetup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\FoliaSetup.sh">
+      <LogicalName>ServerHome.FoliaSetup.sh</LogicalName>
+    </EmbeddedResource>
+    <Content Include="$(MSBuildProjectDirectory)\ItemIcons\**\*.png">
+      <Link>ItemIcons\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(MSBuildProjectDirectory)\AntiCheatCollectors\artifacts\*.jar">
+      <Link>AntiCheatCollectors\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(MSBuildProjectDirectory)\AntiCheat.txt">
+      <Link>AntiCheat.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+	<Compile Remove="$(MSBuildProjectDirectory)\CommonTranslations.cs;$(MSBuildProjectDirectory)\SpanishTranslations.cs;$(MSBuildProjectDirectory)\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\GermanTranslations.cs;$(MSBuildProjectDirectory)\RomanceTranslations.cs;$(MSBuildProjectDirectory)\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\AsianScheduleTranslations.cs" />
+	<Compile Include="$(MSBuildProjectDirectory)\CommonTranslations.cs;$(MSBuildProjectDirectory)\SpanishTranslations.cs;$(MSBuildProjectDirectory)\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\GermanTranslations.cs;$(MSBuildProjectDirectory)\RomanceTranslations.cs;$(MSBuildProjectDirectory)\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\AsianScheduleTranslations.cs" />
+	<Content Remove="$(MSBuildProjectDirectory)\Scriptsh\setup.sh;$(MSBuildProjectDirectory)\Scriptsh\user_jvm_args.txt" />
+	<None Remove="$(MSBuildProjectDirectory)\Scriptsh\server.properties" />
+	<EmbeddedResource Include="$(MSBuildProjectDirectory)\Scriptsh\setup.sh">
+	  <LogicalName>ServerHome.Scriptsh.setup.sh</LogicalName>
+	</EmbeddedResource>
+	<EmbeddedResource Include="$(MSBuildProjectDirectory)\Scriptsh\server.properties">
+	  <LogicalName>ServerHome.Scriptsh.server.properties</LogicalName>
+	</EmbeddedResource>
+	<EmbeddedResource Include="$(MSBuildProjectDirectory)\Scriptsh\user_jvm_args.txt">
+	  <LogicalName>ServerHome.Scriptsh.user_jvm_args.txt</LogicalName>
+	</EmbeddedResource>
+  </ItemGroup>
+</Project>

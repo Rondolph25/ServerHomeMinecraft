@@ -1,0 +1,15 @@
+plugins { id 'java' }
+def targetMinecraft = providers.gradleProperty('paperMinecraft').getOrElse('1.21.1')
+def supportedTargets = ['1.20.1', '1.21.1', '1.21.11']
+if (!(targetMinecraft in supportedTargets)) throw new GradleException("Unsupported Paper build target: ${targetMinecraft}")
+def javaRelease = targetMinecraft == '1.20.1' ? 17 : 21
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+sourceSets.main.java.srcDir '../common/src/main/java'
+dependencies { compileOnly "io.papermc.paper:paper-api:${targetMinecraft}-R0.1-SNAPSHOT" }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = javaRelease }
+processResources {
+    inputs.property('targetMinecraft', targetMinecraft)
+    filesMatching('serverhome-collector.properties') { filter { it == 'minecraft=1.21.1' ? "minecraft=${targetMinecraft}" : it } }
+    filesMatching('plugin.yml') { filter { it == "api-version: '1.21'" ? "api-version: '${targetMinecraft.startsWith('1.20') ? '1.20' : '1.21'}'" : it } }
+}
+jar { archiveFileName = "serverhome-anticheat-paper-${targetMinecraft}.jar"; destinationDirectory = file('../artifacts') }
