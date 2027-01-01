@@ -67,6 +67,22 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 ### 💾 Sauvegardes
 - Sauvegardes **manuelles ou automatiques** (toutes les X heures, au choix), stockées dans le dossier `ServerHome data` d'Ubuntu.
 
+### 📱 Application Android (télécommande)
+Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
+- connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
+- liste des serveurs, création d'un serveur **Paper** (téléchargement vérifié par SHA-256) ;
+- console (démarrer, arrêter, redémarrer, forcer l'arrêt, commandes) via `tmux` ;
+- joueurs (op, expulsion, bannissement, liste blanche), fiche joueur avec inventaire et coffre de l'Ender ;
+- extensions recommandées (Chunky, WorldEdit, CoreProtect, GrimAC…) via Modrinth, liste et suppression des mods/plugins ;
+- alertes anti-triche du journal, répartition des cœurs CPU (limitée au nombre de cœurs), mémoire et `server.properties`.
+
+Volontairement **absents** du mobile : sauvegardes, téléchargements de fichiers, installation/mise à jour de modpacks (CurseForge/Modrinth, à faire depuis le logiciel Windows), RCON.
+
+Compilation (SDK .NET avec la charge de travail `maui-android`, JDK 17+ et SDK Android) :
+```bash
+dotnet build ServerHomeMobile -f net11.0-android -c Release
+```
+
 ### 🌍 Langues
 - Interface complète en **français** et en **anglais**, plus 26 autres langues en traduction partielle (allemand, espagnol, italien, portugais, arabe, japonais, chinois, russe, coréen…).
 
@@ -98,6 +114,7 @@ ServerHomeMinecraft/
 ├── *.sh                    Scripts embarqués exécutés sur Ubuntu (Folia, sauvegardes, cœurs CPU…)
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
+├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
 ├── Tests/                  Tests Pester de l'anti-triche
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
