@@ -151,6 +151,8 @@ namespace ProjetInfo
                     throw new FileNotFoundException(AppLanguage.Text("Neither start.bat nor run.bat was found.", "Ni start.bat ni run.bat n’a été trouvé."));
                 string ramIssue = LocalServerFiles.GetRamLimitViolation(directory, script);
                 if (ramIssue != null) throw new IOException(ramIssue);
+                string combinedIssue = LocalCpu.CombinedRamViolation(directory);
+                if (combinedIssue != null) throw new IOException(combinedIssue);
 
                 // Le bon Java est téléchargé au besoin ; Task.Run évite tout blocage avec le contexte de l'interface.
                 string java = Task.Run(() => LocalJava.ResolveForServerAsync(directory, text => AppendLine("[ServerHome] " + text))).GetAwaiter().GetResult();

@@ -188,7 +188,7 @@ namespace ProjetInfo
     {
         private static string B64(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value)); }
 
-        private static int XmxMb(string directory)
+        internal static int XmxMb(string directory)
         {
             foreach (string file in new[] { "user_jvm_args.txt", "variables.txt", "start.bat", "run.bat" })
             {
@@ -200,6 +200,30 @@ namespace ProjetInfo
                 return char.ToUpperInvariant(match.Groups[2].Value[0]) == 'G' ? value * 1024 : value;
             }
             return 0;
+        }
+
+        // Refuse un démarrage si la RAM cumulée des serveurs lancés dépasse la limite (RAM totale moins 8 Gio réservés à Windows).
+        internal static string CombinedRamViolation(string directory)
+        {
+            decimal safeRam = LocalServerFiles.GetMaximumSafeRamGiB();
+            string self = Path.GetFullPath(directory).TrimEnd('\\');
+            decimal totalMb = XmxMb(directory);
+            var running = new List<string>();
+            if (Directory.Exists(LocalPaths.Servers))
+            {
+                foreach (string other in Directory.GetDirectories(LocalPaths.Servers))
+                {
+                    if (string.Equals(Path.GetFullPath(other).TrimEnd('\\'), self, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!LocalServerSession.For(HostMode.ServerDirectory(Path.GetFileName(other))).IsServerProcessRunning()) continue;
+                    totalMb += XmxMb(other);
+                    running.Add(Path.GetFileName(other));
+                }
+            }
+            if (running.Count == 0 || totalMb / 1024M <= safeRam) return null;
+            return AppLanguage.Text("Starting this server would allocate ", "Démarrer ce serveur allouerait ") + (totalMb / 1024M).ToString("0.##", CultureInfo.InvariantCulture)
+                + AppLanguage.Text(" GiB of JVM memory together with ", " Gio de mémoire JVM avec ") + string.Join(", ", running)
+                + AppLanguage.Text(", but the limit is ", ", mais la limite est de ") + safeRam.ToString("0.0", CultureInfo.InvariantCulture)
+                + AppLanguage.Text(" GiB (8 GiB are reserved for Windows). Stop a running server or lower the -Xmx values.", " Gio (8 Gio sont réservés à Windows). Arrêtez un serveur en cours ou réduisez les valeurs -Xmx.");
         }
 
         internal static LocalShellResult Run(List<string> args)
