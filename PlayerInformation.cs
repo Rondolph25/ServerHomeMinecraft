@@ -504,8 +504,11 @@ namespace ProjetInfo
                     string command = kind == InventoryEditKind.ClearAll ? InventoryEditor.ClearAllCommand(player.Name)
                         : kind == InventoryEditKind.RemoveItem ? InventoryEditor.ClearItemCommand(player.Name, itemId)
                         : InventoryEditor.GiveCommand(player.Name, itemId, count);
-                    message = await Task.Run(() => InventoryEditor.SendOnline(directory, command))
-                        + AppLanguage.Text(" The list below refreshes after the next world save.", " La liste ci-dessous sera à jour après la prochaine sauvegarde du monde.");
+                    message = await Task.Run(() => InventoryEditor.SendOnline(directory, command));
+                    if (IsDisposed || Disposing) return;
+                    status.Text = message + AppLanguage.Text(" Saving the world, then refreshing...", " Sauvegarde du monde puis actualisation...");
+                    // Laisse au serveur le temps d'écrire le fichier du joueur avant de le relire.
+                    await Task.Delay(3000);
                 }
                 else
                 {
@@ -536,7 +539,8 @@ namespace ProjetInfo
                 if (IsDisposed || Disposing) return;
                 ForgetSession(directory);
                 status.Text = message;
-                if (!online) await LoadSelectedAsync();
+                await LoadSelectedAsync();
+                if (online && !IsDisposed && !Disposing) status.Text = message + AppLanguage.Text(" Inventory refreshed; use Refresh if it still looks outdated.", " Inventaire actualisé ; utilisez Actualiser s’il semble encore ancien.");
             }
             catch (Exception ex)
             {

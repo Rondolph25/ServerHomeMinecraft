@@ -390,8 +390,10 @@ namespace ProjetInfo
 
         // --- Envoi en ligne (joueur connecté) ---
 
+        // « save-all » force l'écriture de playerdata/<uuid>.dat pour que la fiche affiche l'inventaire modifié.
         internal static string SendOnline(string directory, params string[] commands)
         {
+            commands = commands.Concat(new[] { "save-all" }).ToArray();
             var session = new RemoteServerSession(directory);
             string state = session.Status();
             var response = new StringBuilder();
