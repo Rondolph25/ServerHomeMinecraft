@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -141,28 +141,26 @@ namespace ProjetInfo
             serverListMessage = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = false, Text = AppLanguage.Text("Loading servers...", "Chargement des serveurs...") };
             listCard.Controls.Add(serverListMessage);
             listCard.Controls.Add(serverList);
+            var iconHint = new Label { Dock = DockStyle.Bottom, Height = Px(22), TextAlign = ContentAlignment.MiddleLeft, Text = AppLanguage.Text("Tip: drop an image on a server to change its icon.", "Astuce : déposez une image sur un serveur pour changer son logo.") };
+            listCard.Controls.Add(iconHint);
             lbl_list.Visible = false;
             body.Controls.Add(listCard, 0, 0);
 
             var folderCard = new CardPanel(AppLanguage.Text("Server folders", "Dossiers de serveurs")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            var folder = NewTable(3, 3);
+            var folder = NewTable(3, 2);
             for (int column = 0; column < 3; column++) folder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
-            folder.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(24)));
-            folder.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(34)));
+            folder.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(28)));
             folder.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            lbl_creation.AutoSize = false;
-            lbl_creation.AutoEllipsis = true;
-            lbl_creation.TextAlign = ContentAlignment.MiddleLeft;
-            Place(folder, lbl_creation, 0, 0, Padding.Empty, 3);
+            lbl_creation.Visible = false;
             txtb_creation.Dock = DockStyle.None;
             txtb_creation.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            txtb_creation.Margin = new Padding(0, Px(4), 0, 0);
+            txtb_creation.Margin = new Padding(0, Px(2), 0, 0);
             txtb_creation.HandleCreated += (sender, e) => SendMessage(txtb_creation.Handle, 0x1501, (IntPtr)1, AppLanguage.Text("Server folder name", "Nom du dossier du serveur"));
-            folder.Controls.Add(txtb_creation, 0, 1);
+            folder.Controls.Add(txtb_creation, 0, 0);
             folder.SetColumnSpan(txtb_creation, 3);
-            Place(folder, btn_delete, 0, 2, new Padding(0, Px(6), Px(4), 0));
-            Place(folder, btn_creation, 1, 2, new Padding(Px(2), Px(6), Px(2), 0));
-            Place(folder, btn_telecharger, 2, 2, new Padding(Px(4), Px(6), 0, 0));
+            Place(folder, btn_delete, 0, 1, new Padding(0, Px(6), Px(4), 0));
+            Place(folder, btn_creation, 1, 1, new Padding(Px(2), Px(6), Px(2), 0));
+            Place(folder, btn_telecharger, 2, 1, new Padding(Px(4), Px(6), 0, 0));
             if (local) btn_telecharger.Text = AppLanguage.Text("Open", "Ouvrir");
             var tips = new ToolTip();
             tips.SetToolTip(btn_delete, AppLanguage.Text("Delete the folder whose name is typed above", "Supprimer le dossier dont le nom est saisi ci-dessus"));
@@ -174,7 +172,7 @@ namespace ProjetInfo
 
             var right = NewTable(1, 3);
             right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(160)));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(112)));
             right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(16)));
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             right.Controls.Add(folderCard, 0, 0);
@@ -187,11 +185,11 @@ namespace ProjetInfo
             page.Controls.Add(root);
             Controls.Add(page);
             page.SendToBack();
-            int needed = Px(60) + Px(160) + Px(16) + adminHeight + page.Padding.Vertical;
-            ClientSize = new Size(ClientSize.Width, Math.Max(needed, Px(480)));
+            int needed = Px(60) + Px(112) + Px(16) + adminHeight + page.Padding.Vertical;
+            ClientSize = new Size(ClientSize.Width, Math.Max(needed, Px(430)));
             UiTheme.Apply(this);
             serverListMessage.ForeColor = Color.FromArgb(150, 162, 182);
-            lbl_creation.ForeColor = Color.FromArgb(150, 162, 182);
+            iconHint.ForeColor = Color.FromArgb(150, 162, 182);
             txtb_creation.BackColor = Color.FromArgb(27, 34, 47);
             txtb_creation.ForeColor = Color.FromArgb(236, 241, 249);
         }
@@ -304,7 +302,17 @@ namespace ProjetInfo
         // Bouton d’un serveur : choisit le serveur puis ouvre l’installation (dossier vide) ou le panneau de contrôle.
         private Button CreateServerButton(string name)
         {
-            var BoutonX = new Button { Text = name, Height = Px(44), Margin = new Padding(0, 0, 0, Px(8)) };
+            var BoutonX = new Button { Text = name, Height = Px(44), Margin = new Padding(0, 0, 0, Px(8)), AllowDrop = true };
+            // Une image déposée sur un serveur ouvre la fenêtre du logo de ce serveur.
+            BoutonX.DragEnter += (clique, drag) => drag.Effect = drag.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            BoutonX.DragDrop += (clique, drag) =>
+            {
+                var files = drag.Data.GetData(DataFormats.FileDrop) as string[];
+                if (files == null || files.Length == 0) return;
+                if (!ProfileSession.Require(this, ProfilePermission.ServerSettings)) return;
+                using (var dialog = new ServerIconDialog(((Button)clique).Text, files[0]))
+                    dialog.ShowDialog(this);
+            };
             BoutonX.Click += (clique, sortiebis) =>
             {
                 ServeurSelection = ((Button)clique).Text;

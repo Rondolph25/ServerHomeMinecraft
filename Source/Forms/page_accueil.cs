@@ -288,9 +288,20 @@ namespace ProjetInfo
                 }
             };
             ProfileSession.Restrict(configEditor, ProfilePermission.ServerSettings);
+            var serverIcon = new Button { Text = AppLanguage.Text("Server icon", "Logo du serveur"), AllowDrop = true };
+            Action<string> openServerIcon = file =>
+            {
+                try { using (var dialog = new ServerIconDialog(Nom, file)) dialog.ShowDialog(this); }
+                catch (Exception ex) when (ex is ArgumentException || ex is IOException) { MessageBox.Show(this, ex.Message, AppLanguage.Text("Server icon", "Logo du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            };
+            serverIcon.Click += (sender, e) => openServerIcon(null);
+            serverIcon.DragEnter += (sender, e) => e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            serverIcon.DragDrop += (sender, e) => { var files = e.Data.GetData(DataFormats.FileDrop) as string[]; if (files != null && files.Length > 0) openServerIcon(files[0]); };
+            ProfileSession.Restrict(serverIcon, ProfilePermission.ServerSettings);
             serverCard.AddButton(btn_plugins);
             serverCard.AddButton(btn_update_modpack);
             serverCard.AddButton(configEditor);
+            serverCard.AddButton(serverIcon);
             serverCard.AddButton(bedrock);
             performanceCard.AddButton(folia);
             performanceCard.AddButton(performance);
