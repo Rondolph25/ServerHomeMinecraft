@@ -190,15 +190,13 @@
     <Compile Include="AutomaticRestart.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="BedrockCrossplay.cs" />
     <Compile Include="BackupRestore.cs" />
-    <Compile Include="ConfigEditor.cs" />
-    <Compile Include="PerformanceHistory.cs" />
-    <Compile Include="ScheduledTasks.cs" />
+    <Compile Include="BedrockCrossplay.cs" />
     <Compile Include="BedrockDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="CommonTranslations.cs" />
+    <Compile Include="ConfigEditor.cs" />
     <Compile Include="CpuAffinity.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -272,6 +270,7 @@
     <Compile Include="page_accueil.Designer.cs">
       <DependentUpon>page_accueil.cs</DependentUpon>
     </Compile>
+    <Compile Include="PerformanceHistory.cs" />
     <Compile Include="PlayerDataReader.cs" />
     <Compile Include="PlayerHistory.cs" />
     <Compile Include="PlayerInformation.cs" />
@@ -295,6 +294,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="RomanceTranslations.cs" />
+    <Compile Include="ScheduledTasks.cs" />
     <Compile Include="selection.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -375,6 +375,7 @@
     <None Include="AntiCheatCollectors\neoforge\src\nf206\resources\serverhome-collector.properties" />
     <None Include="AntiCheatCollectors\settings-neoforge-ng.gradle" />
     <None Include="app.manifest" />
+    <None Include="BackupRestore.sh" />
     <None Include="CpuAffinity.sh" />
     <None Include="Directory.Build.targets" />
     <None Include="FoliaSetup.sh" />
@@ -401,24 +402,23 @@
     <None Include="RestrictedCtl.sh" />
     <None Include="RestrictedSetup.sh" />
     <None Include="RestrictedShell.sh" />
+    <None Include="ScheduledTasks.sh" />
     <None Include="Scriptsh\server.properties">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="ServerBackup.sh" />
-    <None Include="BackupRestore.sh" />
-    <None Include="ScheduledTasks.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
     <None Include="Tests\Bedrock.Tests.ps1" />
-    <None Include="Tests\Restore.Tests.ps1" />
-    <None Include="Tests\Scheduler.Tests.ps1" />
-    <None Include="Tests\Tools.Tests.ps1" />
     <None Include="Tests\Global.Tests.ps1" />
     <None Include="Tests\Inventory.Tests.ps1" />
     <None Include="Tests\Profiles.Tests.ps1" />
     <None Include="Tests\PublicAccess.Tests.ps1" />
+    <None Include="Tests\Restore.Tests.ps1" />
     <None Include="Tests\Restricted.Tests.ps1" />
+    <None Include="Tests\Scheduler.Tests.ps1" />
+    <None Include="Tests\Tools.Tests.ps1" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
