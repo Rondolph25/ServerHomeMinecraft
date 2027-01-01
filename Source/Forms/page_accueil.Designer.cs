@@ -30,7 +30,7 @@ namespace ProjetInfo
             this.lst_offline_players = new System.Windows.Forms.ListBox();
             this.lbl_monitor_title = new System.Windows.Forms.Label();
             this.lbl_memory_usage = new System.Windows.Forms.Label();
-            this.prg_memory_usage = new System.Windows.Forms.ProgressBar();
+            this.prg_memory_usage = new ProjetInfo.ModernBar();
             this.lbl_cpu_title = new System.Windows.Forms.Label();
             this.flp_cpu_cores = new System.Windows.Forms.FlowLayoutPanel();
             this.lbl_monitor_status = new System.Windows.Forms.Label();
@@ -321,7 +321,7 @@ namespace ProjetInfo
         private System.Windows.Forms.ListBox lst_offline_players;
         private System.Windows.Forms.Label lbl_monitor_title;
         private System.Windows.Forms.Label lbl_memory_usage;
-        private System.Windows.Forms.ProgressBar prg_memory_usage;
+        private ProjetInfo.ModernBar prg_memory_usage;
         private System.Windows.Forms.Label lbl_cpu_title;
         private System.Windows.Forms.FlowLayoutPanel flp_cpu_cores;
         private System.Windows.Forms.Label lbl_monitor_status;

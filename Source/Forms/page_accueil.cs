@@ -32,6 +32,8 @@ namespace ProjetInfo
         private DateTime nextServerStatusRefreshUtc;
         private int serverStatusGeneration;
         private readonly Label serverStatusLabel = new Label();
+        private Button advancedOpenButton;
+        private Button adminOpenButton;
         private readonly Label pluginAvailabilityLabel = new Label();
         private int pluginAvailabilityGeneration;
         private bool pluginManagerAvailable;
@@ -51,7 +53,7 @@ namespace ProjetInfo
         private sealed class CpuCoreControls
         {
             public Label NameLabel { get; set; }
-            public ProgressBar UsageBar { get; set; }
+            public ModernBar UsageBar { get; set; }
             public Label UsageLabel { get; set; }
         }
 
@@ -116,6 +118,7 @@ namespace ProjetInfo
             btn_plugins.Enabled = false;
             antiCheat = AntiCheatMonitor.Attach(this, new AntiCheatEndpoint(directory), lst_connected_players, lst_offline_players);
             InitializeAdvancedPage();
+            BuildDashboardLayout();
             string profileDescription = ProfileSession.Describe();
             if (profileDescription != null) Text += " [" + profileDescription + "]";
             tmr_console.Interval = 3000;
@@ -146,7 +149,8 @@ namespace ProjetInfo
             var advancedPage = new Panel { Dock = DockStyle.Fill, Visible = false, AutoScroll = true };
             var title = new PageHeader(AppLanguage.Text("Advanced server configuration", "Configuration avancée du serveur"), AppLanguage.Text("Tools for this server, grouped by topic.", "Les outils de ce serveur, classés par thème.")) { Location = new Point(24, 14) };
             var back = new Button { Text = AppLanguage.Text("Back", "Retour"), Name = "btn_retour", Location = new Point(751, 20), Size = new Size(145, 32) };
-            var open = new Button { Text = AppLanguage.Text("Advanced options", "Options avancées"), Location = new Point(754, 56), Size = new Size(145, 32) };
+            var open = new Button { Text = AppLanguage.Text("Advanced options", "Options avancées"), Name = "btn_advanced", Location = new Point(754, 56), Size = new Size(145, 32) };
+            advancedOpenButton = open;
             var serverCard = new SectionCard(AppLanguage.Text("Server", "Serveur"));
             var performanceCard = new SectionCard(AppLanguage.Text("Performance and diagnosis", "Performances et diagnostic"));
             var accessCard = new SectionCard(AppLanguage.Text("Backups, automation and access", "Sauvegardes, automatisation et accès"));
@@ -311,6 +315,173 @@ namespace ProjetInfo
             UiTheme.Apply(this);
         }
 
+        private int Px(int value)
+        {
+            return (int)Math.Round(value * CurrentAutoScaleDimensions.Height / 13F);
+        }
+
+        private static TableLayoutPanel NewTable(int columns, int rows)
+        {
+            return new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = columns, RowCount = rows, Margin = Padding.Empty, Padding = Padding.Empty };
+        }
+
+        private static void Place(TableLayoutPanel table, Control control, int column, int row, Padding margin, int columnSpan = 1)
+        {
+            control.Anchor = AnchorStyles.None;
+            control.Dock = DockStyle.Fill;
+            control.Margin = margin;
+            table.Controls.Add(control, column, row);
+            if (columnSpan > 1) table.SetColumnSpan(control, columnSpan);
+        }
+
+        // Range les contrôles du tableau de bord dans des cartes qui suivent la taille de la fenêtre.
+        private void BuildDashboardLayout()
+        {
+            var dashboard = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Px(16), Px(10), Px(16), Px(14)) };
+            var root = NewTable(1, 2);
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(60)));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+
+            var header = NewTable(3, 1);
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(96)));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(330)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            Place(header, btn_selection_retour, 0, 0, new Padding(0, Px(10), Px(8), Px(10)));
+            var names = NewTable(1, 2);
+            names.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            names.RowStyles.Add(new RowStyle(SizeType.Percent, 58F));
+            names.RowStyles.Add(new RowStyle(SizeType.Percent, 42F));
+            lbl_nom.AutoSize = false;
+            lbl_nom.TextAlign = ContentAlignment.BottomLeft;
+            serverStatusLabel.AutoSize = false;
+            serverStatusLabel.TextAlign = ContentAlignment.TopLeft;
+            Place(names, lbl_nom, 0, 0, Padding.Empty);
+            Place(names, serverStatusLabel, 0, 1, Padding.Empty);
+            header.Controls.Add(names, 1, 0);
+            names.Dock = DockStyle.Fill;
+            var links = NewTable(2, 1);
+            links.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            links.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            links.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            Place(links, advancedOpenButton, 0, 0, new Padding(0, Px(10), Px(6), Px(10)));
+            Place(links, adminOpenButton, 1, 0, new Padding(Px(6), Px(10), 0, Px(10)));
+            header.Controls.Add(links, 2, 0);
+            root.Controls.Add(header, 0, 0);
+
+            var body = NewTable(3, 1);
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(16)));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var playersCard = new CardPanel(AppLanguage.Text("Players", "Joueurs")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            var players = NewTable(2, 3);
+            players.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            players.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            players.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(26)));
+            players.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(24)));
+            players.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            lbl_player.AutoSize = false;
+            lbl_player.AutoEllipsis = true;
+            lbl_player.TextAlign = ContentAlignment.MiddleLeft;
+            lbl_connected_players.AutoSize = false;
+            lbl_connected_players.AutoEllipsis = true;
+            lbl_connected_players.TextAlign = ContentAlignment.MiddleLeft;
+            lbl_offline_players.AutoSize = false;
+            lbl_offline_players.AutoEllipsis = true;
+            lbl_offline_players.TextAlign = ContentAlignment.MiddleLeft;
+            Place(players, lbl_player, 0, 0, Padding.Empty, 2);
+            Place(players, lbl_connected_players, 0, 1, new Padding(0, 0, Px(4), 0));
+            Place(players, lbl_offline_players, 1, 1, new Padding(Px(4), 0, 0, 0));
+            Place(players, lst_connected_players, 0, 2, new Padding(0, 0, Px(4), 0));
+            Place(players, lst_offline_players, 1, 2, new Padding(Px(4), 0, 0, 0));
+            playersCard.Controls.Add(players);
+            body.Controls.Add(playersCard, 0, 0);
+
+            var right = NewTable(1, 3);
+            right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(150)));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(16)));
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var controlCard = new CardPanel(AppLanguage.Text("Server control", "Contrôle du serveur")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            var buttons = NewTable(3, 2);
+            for (int i = 0; i < 3; i++) buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            buttons.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            buttons.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            var gap = new Padding(Px(3));
+            Place(buttons, btn_start, 0, 0, gap);
+            Place(buttons, btn_redemarrage, 1, 0, gap);
+            Place(buttons, btn_stop, 2, 0, gap);
+            Place(buttons, btn_kill, 0, 1, gap);
+            Place(buttons, btn_server_console, 1, 1, gap, 2);
+            btn_start.Tag = UiTheme.InstallationAction;
+            controlCard.Controls.Add(buttons);
+            right.Controls.Add(controlCard, 0, 0);
+
+            var resourcesCard = new CardPanel(AppLanguage.Text("System resources", "Ressources du système")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            var resources = NewTable(1, 5);
+            resources.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            resources.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(22)));
+            resources.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(22)));
+            resources.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(24)));
+            resources.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            resources.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(22)));
+            lbl_monitor_title.Visible = false;
+            foreach (Label label in new[] { lbl_memory_usage, lbl_cpu_title, lbl_monitor_status })
+            {
+                label.AutoSize = false;
+                label.AutoEllipsis = true;
+                label.TextAlign = ContentAlignment.MiddleLeft;
+            }
+            prg_memory_usage.Height = Px(14);
+            Place(resources, lbl_memory_usage, 0, 0, Padding.Empty);
+            Place(resources, prg_memory_usage, 0, 1, new Padding(0, Px(4), 0, Px(4)));
+            Place(resources, lbl_cpu_title, 0, 2, Padding.Empty);
+            flp_cpu_cores.AutoScroll = true;
+            Place(resources, flp_cpu_cores, 0, 3, Padding.Empty);
+            Place(resources, lbl_monitor_status, 0, 4, Padding.Empty);
+            resourcesCard.Controls.Add(resources);
+            right.Controls.Add(resourcesCard, 0, 2);
+            body.Controls.Add(right, 2, 0);
+
+            root.Controls.Add(body, 0, 1);
+            dashboard.Controls.Add(root);
+            Controls.Add(dashboard);
+            dashboard.SendToBack();
+            ClientSize = new Size(ClientSize.Width, ClientSize.Height + Px(50));
+            flp_cpu_cores.SizeChanged += (sender, e) =>
+            {
+                foreach (Control row in flp_cpu_cores.Controls)
+                    row.Width = Math.Max(Px(200), flp_cpu_cores.ClientSize.Width - Px(4));
+            };
+            UiTheme.Apply(this);
+            StyleDashboard();
+        }
+
+        // À appeler après UiTheme.Apply, qui impose police et fond à tous les libellés et listes.
+        private void StyleDashboard()
+        {
+            var muted = Color.FromArgb(150, 162, 182);
+            lbl_nom.Font = new Font("Segoe UI Semibold", 15F, FontStyle.Regular);
+            serverStatusLabel.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            lbl_player.ForeColor = muted;
+            lbl_cpu_title.ForeColor = muted;
+            lbl_monitor_status.ForeColor = muted;
+            foreach (Label label in new[] { lbl_connected_players, lbl_offline_players })
+            {
+                label.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Regular);
+                label.ForeColor = Color.FromArgb(110, 168, 255);
+            }
+            foreach (ListBox list in new[] { lst_connected_players, lst_offline_players })
+            {
+                list.BackColor = Color.FromArgb(27, 34, 47);
+                list.BorderStyle = BorderStyle.None;
+            }
+        }
+
         private void OpenCommandDashboard()
         {
             string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -327,28 +498,27 @@ namespace ProjetInfo
 
         private void InitializeAdminPage()
         {
-            var page = new Panel { Dock = DockStyle.Fill, Visible = false, AutoScroll = true };
-            var title = new Label { Text = AppLanguage.Text("Server administration", "Administration du serveur"), Location = new Point(24, 20), AutoSize = true };
-            var back = new Button { Text = AppLanguage.Text("Back", "Retour"), Name = "btn_retour", Location = new Point(24, 55), Size = new Size(145, 32) };
+            var page = new Panel { Dock = DockStyle.Fill, Visible = false, Padding = new Padding(24, 72, 24, 16) };
+            var title = new PageHeader(AppLanguage.Text("Server administration", "Administration du serveur"), AppLanguage.Text("History, players, settings and data of this server.", "Historique, joueurs, réglages et données de ce serveur.")) { Location = new Point(24, 14) };
+            var back = new Button { Text = AppLanguage.Text("Back", "Retour"), Name = "btn_retour", Location = new Point(751, 20), Size = new Size(145, 32) };
+            page.Resize += (sender, e) => back.Left = Math.Max(24, page.ClientSize.Width - back.Width - 24);
             var open = new Button { Text = "Admin", Name = "btn_admin", Location = new Point(754, 100), Size = new Size(145, 32) };
-            var storage = new Button { Text = AppLanguage.Text("History storage", "Stockage de l’historique"), Location = new Point(24, 112), Size = new Size(250, 38) };
-            var players = new Button { Text = AppLanguage.Text("Player information", "Informations des joueurs"), Location = new Point(300, 112), Size = new Size(250, 38) };
+            adminOpenButton = open;
+            var tips = new ToolTip();
+            var storage = new Button { Text = AppLanguage.Text("History storage", "Stockage de l’historique") };
+            tips.SetToolTip(storage, AppLanguage.Text("History limits and retention", "Limite de stockage de l’historique"));
+            var players = new Button { Text = AppLanguage.Text("Player information", "Informations des joueurs") };
+            tips.SetToolTip(players, AppLanguage.Text("Statistics and player history", "Statistiques et historique des joueurs"));
             btn_server_settings.Text = AppLanguage.Text("Server settings / RAM", "Paramètres serveur / RAM");
-            btn_server_settings.Location = new Point(576, 112);
-            btn_server_settings.Size = new Size(250, 38);
-            btn_server_settings.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            var commands = new Button { Text = AppLanguage.Text("Commands and mods", "Commandes et mods"), Location = new Point(24, 200), Size = new Size(250, 38) };
-            btn_download_logs.Location = new Point(300, 200);
-            btn_download_logs.Size = new Size(250, 38);
-            btn_download_logs.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            var world = new Button { Text = AppLanguage.Text("Download world", "Télécharger le monde"), Location = new Point(576, 200), Size = new Size(250, 38) };
-            var extensions = new Button { Text = AppLanguage.Text("Recommended extensions", "Extensions recommandées"), Location = new Point(24, 285), Size = new Size(250, 38) };
-            var antiCheatButton = new Button { Text = AppLanguage.Text("Anti-cheat / manual review", "Anti-cheat / revue manuelle"), Location = new Point(300, 285), Size = new Size(250, 38), Enabled = antiCheat != null };
+            tips.SetToolTip(btn_server_settings, AppLanguage.Text("RAM and server.properties", "RAM et propriétés du serveur"));
+            var commands = new Button { Text = AppLanguage.Text("Commands and mods", "Commandes et mods") };
+            var world = new Button { Text = AppLanguage.Text("Download world", "Télécharger le monde") };
+            tips.SetToolTip(world, AppLanguage.Text("Stop the server before downloading the world. Other plugin worlds are not included.", "Arrêtez le serveur avant de télécharger le monde. Les autres mondes de plugins ne sont pas inclus."));
+            var extensions = new Button { Text = AppLanguage.Text("Recommended extensions", "Extensions recommandées") };
+            var antiCheatButton = new Button { Text = AppLanguage.Text("Anti-cheat / manual review", "Anti-cheat / revue manuelle"), Enabled = antiCheat != null };
             antiCheatButton.Click += (sender, e) => { using (var dialog = new AntiCheatDialog(antiCheat)) dialog.ShowDialog(this); };
-            page.Controls.Add(antiCheatButton);
-            var moderation = new Button { Text = AppLanguage.Text("Bans and kicks", "Bans et kicks"), Location = new Point(24, 350), Size = new Size(250, 38) };
+            var moderation = new Button { Text = AppLanguage.Text("Bans and kicks", "Bans et kicks") };
             moderation.Click += (sender, e) => { using (var dialog = new ModerationHistoryDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom)) dialog.ShowDialog(this); };
-            page.Controls.Add(moderation);
             storage.Click += (sender, e) =>
             {
                 try { using (var dialog = new AdminStorageDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom)) dialog.ShowDialog(this); }
@@ -363,12 +533,33 @@ namespace ProjetInfo
             extensions.Click += (sender, e) => { using (var dialog = new SetupExtensionsDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom)) dialog.ShowDialog(this); };
             back.Click += (sender, e) => page.Visible = false;
             open.Click += (sender, e) => { page.Visible = true; page.BringToFront(); };
-            page.Controls.Add(title); page.Controls.Add(back); page.Controls.Add(storage); page.Controls.Add(players); page.Controls.Add(btn_server_settings);
-            page.Controls.Add(commands); page.Controls.Add(btn_download_logs); page.Controls.Add(world); page.Controls.Add(extensions);
-            page.Controls.Add(new Label { Text = AppLanguage.Text("History limits and retention", "Limite de stockage de l’historique"), Location = new Point(24, 153), Size = new Size(250, 38) });
-            page.Controls.Add(new Label { Text = AppLanguage.Text("Statistics and player history", "Statistiques et historique des joueurs"), Location = new Point(300, 153), Size = new Size(250, 38) });
-            page.Controls.Add(new Label { Text = AppLanguage.Text("RAM and server.properties", "RAM et propriétés du serveur"), Location = new Point(576, 153), Size = new Size(250, 38) });
-            page.Controls.Add(new Label { Text = AppLanguage.Text("Stop the server before downloading the world. Other plugin worlds are not included.", "Arrêtez le serveur avant de télécharger le monde. Les autres mondes de plugins ne sont pas inclus."), Location = new Point(576, 245), Size = new Size(250, 72) });
+            btn_server_settings.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            btn_download_logs.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            var historyCard = new SectionCard(AppLanguage.Text("History and players", "Historique et joueurs"));
+            var settingsCard = new SectionCard(AppLanguage.Text("Server", "Serveur"));
+            var dataCard = new SectionCard(AppLanguage.Text("Data and logs", "Données et journaux"));
+            var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 232, ColumnCount = 5, RowCount = 1 };
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 16F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 16F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            foreach (SectionCard card in new[] { historyCard, settingsCard, dataCard }) { card.Dock = DockStyle.Fill; card.Margin = new Padding(0); }
+            cards.Controls.Add(historyCard, 0, 0);
+            cards.Controls.Add(settingsCard, 2, 0);
+            cards.Controls.Add(dataCard, 4, 0);
+            historyCard.AddButton(storage);
+            historyCard.AddButton(players);
+            historyCard.AddButton(moderation);
+            historyCard.AddButton(antiCheatButton);
+            settingsCard.AddButton(btn_server_settings);
+            settingsCard.AddButton(commands);
+            settingsCard.AddButton(extensions);
+            dataCard.AddButton(btn_download_logs);
+            dataCard.AddButton(world);
+            page.Controls.Add(cards);
+            page.Controls.Add(title); page.Controls.Add(back);
             ProfileSession.Restrict(storage, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(btn_server_settings, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(commands, ProfilePermission.InstallSoftware);
@@ -920,22 +1111,27 @@ namespace ProjetInfo
             {
                 if (!cpuCoreControls.TryGetValue(core.Key, out CpuCoreControls controls))
                 {
-                    var row = new FlowLayoutPanel
+                    var row = new TableLayoutPanel
                     {
-                        Width = 380,
-                        Height = 25,
-                        Margin = new Padding(0),
-                        WrapContents = false
+                        Width = Math.Max(Px(200), flp_cpu_cores.ClientSize.Width - Px(4)),
+                        Height = Px(26),
+                        Margin = new Padding(0, 0, 0, Px(2)),
+                        ColumnCount = 3,
+                        RowCount = 1
                     };
+                    row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(58)));
+                    row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                    row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(48)));
+                    row.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
                     controls = new CpuCoreControls
                     {
-                        NameLabel = new Label { Width = 54, Height = 22, TextAlign = ContentAlignment.MiddleLeft, Text = "CPU " + core.Key.Substring(3) },
-                        UsageBar = new ProgressBar { Width = 142, Height = 18, Maximum = 100, Margin = new Padding(2, 3, 2, 2) },
-                        UsageLabel = new Label { Width = 42, Height = 22, TextAlign = ContentAlignment.MiddleRight }
+                        NameLabel = new Label { Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.FromArgb(150, 162, 182), Text = "CPU " + core.Key.Substring(3) },
+                        UsageBar = new ModernBar { Dock = DockStyle.Fill, Maximum = 100, Margin = new Padding(0, Px(7), Px(6), Px(7)) },
+                        UsageLabel = new Label { Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleRight }
                     };
-                    row.Controls.Add(controls.NameLabel);
-                    row.Controls.Add(controls.UsageBar);
-                    row.Controls.Add(controls.UsageLabel);
+                    row.Controls.Add(controls.NameLabel, 0, 0);
+                    row.Controls.Add(controls.UsageBar, 1, 0);
+                    row.Controls.Add(controls.UsageLabel, 2, 0);
                     flp_cpu_cores.Controls.Add(row);
                     cpuCoreControls.Add(core.Key, controls);
                 }
