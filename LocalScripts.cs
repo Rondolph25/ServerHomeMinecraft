@@ -452,7 +452,7 @@ namespace ProjetInfo
             }
         }
 
-        private static int Tar(string arguments, out string error)
+        internal static int Tar(string arguments, out string error)
         {
             string exe = Path.Combine(Environment.SystemDirectory, "tar.exe");
             if (!File.Exists(exe)) throw new IOException("tar.exe is required (Windows 10 or newer).");

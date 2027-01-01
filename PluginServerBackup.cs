@@ -54,6 +54,8 @@ namespace ProjetInfo
                 || directory.Substring(slash + 1) == "." || directory.Substring(slash + 1) == "..")
                 throw new InvalidOperationException(AppLanguage.Text("Invalid server directory.", "Dossier du serveur invalide."));
 
+            if (HostMode.IsLocal) return LocalBackupToDisk(directory, directory.Substring(slash + 1));
+
             string id = Guid.NewGuid().ToString("N");
             string root = Path.Combine(AppDataPaths.Root, "Backups", "Ubuntu", AppDataPaths.SafeDirectoryName(directory.Substring(slash + 1)));
             Directory.CreateDirectory(root);
@@ -115,6 +117,40 @@ namespace ProjetInfo
                 }
             }
             return result;
+        }
+
+        // Mode local : le serveur est déjà sur ce PC, on crée simplement l'archive et on la vérifie.
+        private static BackupResult LocalBackupToDisk(string directory, string name)
+        {
+            string real = HostMode.ToWindows(directory);
+            if (!Directory.Exists(real)) throw new IOException(AppLanguage.Text("Server directory not found.", "Dossier du serveur introuvable."));
+            if (LocalProcesses.AnyServerJavaRunning())
+                throw new InvalidOperationException(AppLanguage.Text("A Java process is running. Stop the server and keep it stopped during backup.", "Un processus Java est actif. Arrêtez le serveur pendant toute la sauvegarde."));
+            string root = Path.Combine(AppDataPaths.Root, "Backups", "Local", AppDataPaths.SafeDirectoryName(name));
+            Directory.CreateDirectory(root);
+            string path = Path.Combine(root, "server-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N") + ".tar.gz");
+            string partial = path + ".partial";
+            bool complete = false;
+            try
+            {
+                string error;
+                if (LocalBackup.Tar("-C \"" + real + "\" -czf \"" + partial + "\" .", out error) != 0)
+                    throw new IOException(AppLanguage.Text("Could not create the archive. ", "Impossible de créer l'archive. ") + error);
+                if (LocalBackup.Tar("-tzf \"" + partial + "\"", out error) != 0)
+                    throw new InvalidDataException(AppLanguage.Text("The archive could not be verified.", "L'archive n'a pas pu être vérifiée."));
+                File.Move(partial, path);
+                complete = true;
+            }
+            finally
+            {
+                if (!complete && File.Exists(partial))
+                {
+                    try { File.Delete(partial); }
+                    catch (IOException ex) { Form_connection.LogToFile("Cannot remove partial local server backup: " + ex.Message); }
+                    catch (UnauthorizedAccessException ex) { Form_connection.LogToFile("Cannot remove partial local server backup: " + ex.Message); }
+                }
+            }
+            return new BackupResult { Path = path };
         }
 
         private static void EnsureStopped(SshClient ssh)

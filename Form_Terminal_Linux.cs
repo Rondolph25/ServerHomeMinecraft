@@ -122,6 +122,11 @@ namespace ServerHome
             try
             {
                 AppendMessage("[ServerHome] " + AppLanguage.Text("Following logs/latest.log (recent entries may predate this start).", "Suivi de logs/latest.log (les dernières lignes peuvent précéder ce démarrage)."));
+                if (HostMode.IsLocal)
+                {
+                    await FollowLocalLogAsync(token);
+                    return;
+                }
                 var info = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
                     new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal)) { Timeout = TimeSpan.FromSeconds(10) };
                 using (var ssh = new SshClient(info))
@@ -162,6 +167,52 @@ namespace ServerHome
             {
                 if (ReferenceEquals(logCancellation, cancellation)) logCancellation = null;
                 cancellation.Dispose();
+            }
+        }
+
+        // Équivalent local de « tail -f » : relit logs/latest.log toutes les 250 ms, même après une rotation du fichier.
+        private async Task FollowLocalLogAsync(CancellationToken token)
+        {
+            string path = HostMode.ToWindows(serverDirectory.TrimEnd('/') + "/logs/latest.log");
+            long position = -1;
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    if (File.Exists(path))
+                    {
+                        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            if (position < 0)
+                            {
+                                long start = Math.Max(0, stream.Length - 65536);
+                                stream.Position = start;
+                                var head = new byte[stream.Length - start];
+                                int read = stream.Read(head, 0, head.Length);
+                                string[] all = Encoding.UTF8.GetString(head, 0, read).Split('\n');
+                                int skip = Math.Max(start > 0 ? 1 : 0, all.Length - 101);
+                                string text = string.Join("\n", all.Skip(skip));
+                                position = stream.Length;
+                                if (text.Length > 0) Form_connection.PostOutput(rtb_terminal, text.Replace("\r", string.Empty).Replace("\n", Environment.NewLine), updateWhenHidden: true);
+                            }
+                            else
+                            {
+                                if (stream.Length < position) position = 0;
+                                if (stream.Length > position)
+                                {
+                                    stream.Position = position;
+                                    var data = new byte[stream.Length - position];
+                                    int read = stream.Read(data, 0, data.Length);
+                                    position += read;
+                                    Form_connection.PostOutput(rtb_terminal, Encoding.UTF8.GetString(data, 0, read).Replace("\r", string.Empty).Replace("\n", Environment.NewLine), updateWhenHidden: true);
+                                }
+                            }
+                        }
+                    }
+                    else position = -1;
+                }
+                catch (IOException) { }
+                await Task.Delay(250, token);
             }
         }
 

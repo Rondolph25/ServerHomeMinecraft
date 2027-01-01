@@ -76,6 +76,14 @@ namespace ProjetInfo
                 LocalShellResult script = LocalScripts.TryRun(text);
                 if (script != null) return script;
 
+                // Historique des joueurs : « ce serveur précis tourne-t-il ? »
+                if (text.StartsWith("dir=$(readlink -f -- ", StringComparison.Ordinal) && text.Contains("echo RUNNING") && text.Contains("echo STOPPED"))
+                {
+                    List<string> paths = QuotedArguments(text);
+                    bool running = paths.Count > 0 && LocalServerSession.For(paths[0]).IsServerProcessRunning();
+                    return LocalShellResult.Ok(running ? "RUNNING\n" : "STOPPED\n");
+                }
+
                 if (text.Contains("pgrep") && (text.Contains("java") || text.Contains("[j]ava")))
                     return LocalProcesses.AnyServerJavaRunning() ? LocalShellResult.Ok(string.Empty) : LocalShellResult.Fail(1, string.Empty);
 

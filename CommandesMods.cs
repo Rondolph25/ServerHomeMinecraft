@@ -1939,17 +1939,31 @@ namespace ProjetInfo
 
         internal static Tuple<bool, string> SendRemote(int port, string password, string command)
         {
+            if (HostMode.IsLocal) return RconExchange(port, password, command);
             return SshHub.Command(ssh =>
             {
                 var tunnel = new ForwardedPortLocal("127.0.0.1", 0, "127.0.0.1", (uint)port);
                 ssh.AddForwardedPort(tunnel);
                 try
                 {
-                tunnel.Start();
+                    tunnel.Start();
+                    return RconExchange((int)tunnel.BoundPort, password, command);
+                }
+                finally
+                {
+                    try { tunnel.Stop(); } catch (Exception ex) when (ex is InvalidOperationException || ex is Renci.SshNet.Common.SshException || ex is ObjectDisposedException) { }
+                    try { ssh.RemoveForwardedPort(tunnel); } catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException) { }
+                    tunnel.Dispose();
+                }
+            }, false);
+        }
+
+        private static Tuple<bool, string> RconExchange(int port, string password, string command)
+        {
                 using (var client = new TcpClient())
                 {
                     client.ReceiveTimeout = 10000; client.SendTimeout = 10000;
-                    client.Connect("127.0.0.1", (int)tunnel.BoundPort);
+                    client.Connect("127.0.0.1", port);
                     using (var stream = client.GetStream())
                     using (var reader = new BinaryReader(stream, Encoding.UTF8, true))
                     using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
@@ -1968,14 +1982,6 @@ namespace ProjetInfo
                         return Tuple.Create(true, result.Item3);
                     }
                 }
-                }
-                finally
-                {
-                    try { tunnel.Stop(); } catch (Exception ex) when (ex is InvalidOperationException || ex is Renci.SshNet.Common.SshException || ex is ObjectDisposedException) { }
-                    try { ssh.RemoveForwardedPort(tunnel); } catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException) { }
-                    tunnel.Dispose();
-                }
-            }, false);
         }
 
         private static void WritePacket(BinaryWriter writer, int id, int type, string text)

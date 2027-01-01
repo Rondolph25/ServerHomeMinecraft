@@ -105,6 +105,7 @@ namespace ProjetInfo
 
         private static ConversionResult Convert(ConnectionInfo connection, string directory, string version, PaperBuild build)
         {
+            if (HostMode.IsLocal) return ConvertLocal(connection, directory, version, build);
             directory = (directory ?? "").TrimEnd('/');
             int slash = directory.LastIndexOf('/');
             if (!directory.StartsWith("/", StringComparison.Ordinal) || slash <= 0 || directory.Substring(slash + 1) == "." || directory.Substring(slash + 1) == "..")
@@ -192,6 +193,65 @@ namespace ProjetInfo
                 {
                     try { if (sftp.Exists(stage)) sftp.DeleteFile(stage); }
                     catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Could not remove conversion staging file {0}: {1}", stage, ex); }
+                }
+            }
+        }
+
+        // Mode local : mêmes vérifications que sur Ubuntu, mais avec des opérations Windows (SHA, tar.exe, remplacement de fichier).
+        private static ConversionResult ConvertLocal(ConnectionInfo connection, string directory, string version, PaperBuild build)
+        {
+            string real = HostMode.ToWindows((directory ?? "").TrimEnd('/'));
+            string jar = Path.Combine(real, "server.jar");
+            if (!Directory.Exists(real) || !File.Exists(jar))
+                throw new InvalidOperationException(AppLanguage.Text("Server directory or jar not found.", "Dossier du serveur ou fichier JAR introuvable."));
+            if (LocalProcesses.AnyServerJavaRunning())
+                throw new InvalidOperationException(AppLanguage.Text("A Java process is running on the host. Stop it before conversion.", "Un processus Java fonctionne sur l'hôte. Arrêtez-le avant la conversion."));
+            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
+            {
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("ServerHomeMinecraft/1.0 (server plugin manager)");
+                Manifest manifest = GetJson<Manifest>(http, "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", "piston-meta.mojang.com");
+                ManifestVersion entry = (manifest.Versions ?? new List<ManifestVersion>()).SingleOrDefault(v => v.Id == version);
+                if (entry == null || !Regex.IsMatch(entry.Sha1 ?? "", "^[a-fA-F0-9]{40}$")) throw new InvalidDataException(AppLanguage.Text("Version not found in the official Mojang manifest.", "Version introuvable dans le manifeste officiel Mojang."));
+                byte[] versionJson = GetBytes(http, entry.Url, "piston-meta.mojang.com", 8 * 1024 * 1024);
+                if (!string.Equals(Hex(SHA1.Create().ComputeHash(versionJson)), entry.Sha1, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(AppLanguage.Text("Mojang version metadata checksum mismatch.", "La somme de contrôle des informations Mojang ne correspond pas."));
+                VersionInfo info = Deserialize<VersionInfo>(versionJson);
+                string vanillaHash = info.Downloads == null || info.Downloads.Server == null ? null : info.Downloads.Server.Sha1;
+                if (!Regex.IsMatch(vanillaHash ?? "", "^[a-fA-F0-9]{40}$")) throw new InvalidDataException(AppLanguage.Text("No official Vanilla server checksum is available for this version.", "Aucune somme de contrôle officielle du serveur Vanilla n'est disponible pour cette version."));
+                string actual;
+                using (var input = File.OpenRead(jar)) actual = Hex(SHA1.Create().ComputeHash(input));
+                if (!string.Equals(actual, vanillaHash, StringComparison.OrdinalIgnoreCase))
+                    return new ConversionResult { Warning = AppLanguage.Text("The server.jar file does not match the official Vanilla file for Minecraft ", "Le fichier server.jar ne correspond pas au fichier Vanilla officiel de Minecraft ") + version + AppLanguage.Text(". Conversion was cancelled; no files were changed.", ". Conversion annulée ; aucun fichier n'a été modifié.") };
+                PaperDownload download = build.Downloads["server:default"];
+                if (download == null || download.Size <= 0 || download.Size > MaximumPaperSize || download.Checksums == null || !Regex.IsMatch(download.Checksums.Sha256 ?? "", "^[a-fA-F0-9]{64}$")) throw new InvalidDataException(AppLanguage.Text("Invalid Paper download metadata.", "Informations de téléchargement Paper invalides."));
+                byte[] paper = GetBytes(http, download.Url, "fill-data.papermc.io", MaximumPaperSize);
+                string paperHash = Hex(SHA256.Create().ComputeHash(paper));
+                if (paper.LongLength != download.Size || !string.Equals(paperHash, download.Checksums.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(AppLanguage.Text("Paper download size or SHA-256 checksum mismatch.", "La taille ou la somme de contrôle SHA-256 du téléchargement Paper ne correspond pas."));
+                string parent = Path.GetDirectoryName(real.TrimEnd('\\'));
+                string backupDirectory = Path.Combine(parent, ".serverhome-backup-" + Guid.NewGuid().ToString("N"));
+                string archive = Path.Combine(backupDirectory, "server.tar.gz");
+                string stage = jar + ".paper.tmp";
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(real, "plugins"));
+                    Directory.CreateDirectory(backupDirectory);
+                    string error;
+                    if (LocalBackup.Tar("-C \"" + real + "\" -czf \"" + archive + "\" .", out error) != 0 || LocalBackup.Tar("-tzf \"" + archive + "\"", out error) != 0)
+                        throw new IOException(AppLanguage.Text("Full backup creation or verification failed. ", "La création ou la vérification de la sauvegarde complète a échoué. ") + error);
+                    File.WriteAllBytes(stage, paper);
+                    if (LocalProcesses.AnyServerJavaRunning())
+                        throw new InvalidOperationException(AppLanguage.Text("A Java process is running on the host. Stop it before conversion.", "Un processus Java fonctionne sur l'hôte. Arrêtez-le avant la conversion."));
+                    File.Delete(jar);
+                    File.Move(stage, jar);
+                    return new ConversionResult { Backup = archive };
+                }
+                catch (Exception ex)
+                {
+                    throw new IOException(ex.Message + AppLanguage.Text(" Backup or partial backup: ", " Sauvegarde ou sauvegarde partielle : ") + archive, ex);
+                }
+                finally
+                {
+                    try { if (File.Exists(stage)) File.Delete(stage); }
+                    catch (IOException ex) { System.Diagnostics.Trace.TraceWarning("Could not remove conversion staging file {0}: {1}", stage, ex); }
                 }
             }
         }
