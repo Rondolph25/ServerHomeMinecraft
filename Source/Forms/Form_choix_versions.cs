@@ -52,7 +52,7 @@ namespace ProjetInfo
         private static readonly HashSet<string> PreservedModpackConfigurationFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "server.properties", "eula.txt", "start.sh", "run.sh", "user_jvm_args.txt",
-            "ops.json", "whitelist.json", "banned-ips.json", "banned-players.json", "usercache.json",
+            "ops.json", "whitelist.json", "banned-ips.json", "banned-players.json", "usercache.json", "server-icon.png",
             ".serverhome-modpack.json", ".serverhome-fabric-mods.json"
         };
         private const string FabricModInventoryName = ".serverhome-fabric-mods.json";
@@ -90,6 +90,7 @@ namespace ProjetInfo
                 MessageBox.Show(this, ProjetInfo.AppLanguage.Text("The saved CurseForge API key could not be read. Use Manage API key to enter and save it again. Details: ", "Impossible de lire la clé API CurseForge enregistrée. Configurez-la et enregistrez-la à nouveau. Détails : ") + ex.Message, ProjetInfo.AppLanguage.Text("CurseForge API key", "Clé API CurseForge"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             InitializeExtraFolderControls();
+            InitializeServerIconButton();
             btn_manageCurseForgeApiKey.Click += btn_manageCurseForgeApiKey_Click;
             txt_modrinthSearch.KeyDown += ModpackSearch_KeyDown;
             cmb_modpackPlatform.KeyDown += ModpackSearch_KeyDown;
