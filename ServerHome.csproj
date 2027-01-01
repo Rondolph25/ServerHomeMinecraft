@@ -190,31 +190,15 @@
     <Compile Include="AutomaticRestart.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="BedrockCrossplay.cs" />
+    <Compile Include="BedrockDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="CommonTranslations.cs" />
     <Compile Include="CpuAffinity.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="CrashAnalyzer.cs" />
-    <Compile Include="InventoryEditor.cs" />
-    <Compile Include="ServerProfiles.cs" />
-    <Compile Include="BedrockCrossplay.cs" />
-    <Compile Include="PublicAccess.cs" />
-    <Compile Include="PublicAccessDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="BedrockDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="RestrictedAccess.cs" />
-    <Compile Include="RestrictedConsoleForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="RestrictedAccountsDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="ProfilesDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="CrashDiagnosticsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -262,6 +246,7 @@
     <Compile Include="GermanTranslations.cs" />
     <Compile Include="HostLayer.cs" />
     <Compile Include="InfoListView.cs" />
+    <Compile Include="InventoryEditor.cs" />
     <Compile Include="InventoryView.cs" />
     <Compile Include="ItemIconFetcher.cs" />
     <Compile Include="LocalHosting.cs" />
@@ -288,9 +273,23 @@
     <Compile Include="PlayerInformation.cs" />
     <Compile Include="PluginServerBackup.cs" />
     <Compile Include="CommandesMods.cs" />
+    <Compile Include="ProfilesDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="PublicAccess.cs" />
+    <Compile Include="PublicAccessDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="RemoteServerSession.cs" />
+    <Compile Include="RestrictedAccess.cs" />
+    <Compile Include="RestrictedAccountsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="RestrictedConsoleForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="RomanceTranslations.cs" />
     <Compile Include="selection.cs">
       <SubType>Form</SubType>
@@ -301,6 +300,7 @@
     <Compile Include="ServerBackup.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="ServerProfiles.cs" />
     <Compile Include="ServerRegistry.cs" />
     <Compile Include="SetupExtensionsDialog.cs" />
     <Compile Include="SpanishTranslations.cs" />
@@ -394,6 +394,9 @@
       <LogicalName>ServerHome.ScheduledRestart.sh</LogicalName>
     </EmbeddedResource>
     <None Include="README.md" />
+    <None Include="RestrictedCtl.sh" />
+    <None Include="RestrictedSetup.sh" />
+    <None Include="RestrictedShell.sh" />
     <None Include="Scriptsh\server.properties">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -401,7 +404,12 @@
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
+    <None Include="Tests\Bedrock.Tests.ps1" />
     <None Include="Tests\Global.Tests.ps1" />
+    <None Include="Tests\Inventory.Tests.ps1" />
+    <None Include="Tests\Profiles.Tests.ps1" />
+    <None Include="Tests\PublicAccess.Tests.ps1" />
+    <None Include="Tests\Restricted.Tests.ps1" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
