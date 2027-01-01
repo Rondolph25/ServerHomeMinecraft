@@ -42,15 +42,26 @@ namespace ProjetInfo
             panel.Controls.Add(buttons);
             panel.Controls.Add(status);
             Controls.Add(panel);
-            create.Click += async (sender, e) => await CreateAsync();
-            changePassword.Click += async (sender, e) => await ChangePasswordAsync();
-            remove.Click += async (sender, e) => await RemoveAsync();
-            refresh.Click += async (sender, e) => await ReloadAsync(null);
+            create.Click += async (sender, e) => await Guard(CreateAsync);
+            changePassword.Click += async (sender, e) => await Guard(ChangePasswordAsync);
+            remove.Click += async (sender, e) => await Guard(RemoveAsync);
+            refresh.Click += async (sender, e) => await Guard(() => ReloadAsync(null));
             list.SelectedIndexChanged += (sender, e) => UpdateButtons();
             FormClosing += (sender, e) => { if (busy) e.Cancel = true; };
-            Shown += async (sender, e) => await ReloadAsync(null);
+            Shown += async (sender, e) => await Guard(() => ReloadAsync(null));
             UiTheme.Apply(this);
             UpdateButtons();
+        }
+
+        // Un échec inattendu (y compris dans une méthode async void) s'affiche au lieu de planter l'application.
+        private async Task Guard(Func<Task> action)
+        {
+            try { await action(); }
+            catch (Exception ex)
+            {
+                Form_connection.LogToFile("Restricted accounts: " + ex);
+                if (!IsDisposed) status.Text = ex.Message;
+            }
         }
 
         private string Selected { get { return list.SelectedItem as string; } }

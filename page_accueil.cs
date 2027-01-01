@@ -240,7 +240,15 @@ namespace ProjetInfo
             restrictedButton.Click += (sender, e) =>
             {
                 if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
-                using (var dialog = new RestrictedAccountsDialog()) dialog.ShowDialog(this);
+                try
+                {
+                    using (var dialog = new RestrictedAccountsDialog()) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    Form_connection.LogToFile("Restricted accounts dialog: " + ex);
+                    MessageBox.Show(this, AppLanguage.Text("Could not open restricted accounts: ", "Impossible d’ouvrir les comptes restreints : ") + ex.Message, AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             };
             advancedPage.Controls.Add(restrictedButton);
             ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
