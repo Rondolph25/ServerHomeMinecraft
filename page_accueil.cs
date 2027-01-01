@@ -274,6 +274,44 @@ namespace ProjetInfo
             };
             advancedPage.Controls.Add(publicAccess);
             ProfileSession.Restrict(publicAccess, ProfilePermission.ServerSettings);
+            var scheduledTasks = new Button { Text = AppLanguage.Text("Scheduled tasks", "Tâches planifiées"), Location = new Point(24, 594), Size = new Size(180, 32) };
+            scheduledTasks.Click += (sender, e) =>
+            {
+                string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                try
+                {
+                    if (HostMode.IsLocal) throw new InvalidOperationException(AppLanguage.Text("Scheduled tasks are only available when connected to an Ubuntu server.", "Les tâches planifiées ne sont disponibles que connecté à un serveur Ubuntu."));
+                    using (var dialog = new ScheduledTasksDialog(directory, Nom)) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, AppLanguage.Text("Scheduled tasks", "Tâches planifiées"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
+            advancedPage.Controls.Add(scheduledTasks);
+            ProfileSession.Restrict(scheduledTasks, ProfilePermission.ServerSettings);
+            var performance = new Button { Text = AppLanguage.Text("Performance history", "Historique des performances"), Location = new Point(24, 638), Size = new Size(180, 32) };
+            performance.Click += (sender, e) =>
+            {
+                try { using (var dialog = new PerformanceHistoryDialog(PerformanceIdentity(), Nom)) dialog.ShowDialog(this); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, AppLanguage.Text("Performance history", "Historique des performances"), MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            };
+            advancedPage.Controls.Add(performance);
+            var configEditor = new Button { Text = AppLanguage.Text("Config files", "Fichiers de config"), Location = new Point(24, 682), Size = new Size(180, 32) };
+            configEditor.Click += (sender, e) =>
+            {
+                string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                try
+                {
+                    using (var dialog = new ConfigEditorDialog(directory, Nom, lastServerState == "STOPPED")) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, AppLanguage.Text("Config files", "Fichiers de config"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
+            advancedPage.Controls.Add(configEditor);
+            ProfileSession.Restrict(configEditor, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);
@@ -680,6 +718,7 @@ namespace ProjetInfo
                 else if (!IsDisposed && Visible)
                 {
                     DisplaySystemMetrics(metrics);
+                    RecordPerformance(metrics);
                     if (alertWatcher != null) alertWatcher.OnMemory(metrics.MemoryUsedKiB, metrics.MemoryTotalKiB);
                     lbl_monitor_status.Text = AppLanguage.Text("Updated ", "Mis à jour à ") + DateTime.Now.ToString("HH:mm:ss");
                 }
@@ -692,6 +731,35 @@ namespace ProjetInfo
             finally
             {
                 metricsPollInProgress = false;
+            }
+        }
+
+        private DateTime nextPerformanceSampleUtc = DateTime.MinValue;
+
+        private string PerformanceIdentity()
+        {
+            return "ubuntu|" + Form_connection.IP + "|" + Form_connection.Nom_serveur + "|/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+        }
+
+        // Un relevé par minute pour l'historique des performances ; une erreur d'écriture ne doit jamais gêner la page.
+        private void RecordPerformance(SystemMetrics metrics)
+        {
+            if (DateTime.UtcNow < nextPerformanceSampleUtc || metrics.MemoryTotalKiB <= 0) return;
+            nextPerformanceSampleUtc = DateTime.UtcNow + PerformanceHistory.Interval;
+            try
+            {
+                PerformanceHistory.Append(PerformanceIdentity(), new PerformanceSample
+                {
+                    TimeUtc = DateTime.UtcNow,
+                    Cpu = metrics.CpuUsageByCore.Count == 0 ? 0 : (int)Math.Round(metrics.CpuUsageByCore.Values.Average()),
+                    Memory = (int)Math.Round(100.0 * metrics.MemoryUsedKiB / metrics.MemoryTotalKiB),
+                    Players = lst_connected_players.Items.Count,
+                    Running = lastServerState == "MANAGED" || lastServerState == "EXTERNAL"
+                });
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Form_connection.LogToFile("Performance history not saved: " + ex.Message);
             }
         }
 

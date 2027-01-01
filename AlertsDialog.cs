@@ -15,6 +15,7 @@ namespace ProjetInfo
         private readonly CheckBox onCrash = new CheckBox { Text = AppLanguage.Text("Server crashed (with diagnosis)", "Serveur planté (avec diagnostic)"), AutoSize = true };
         private readonly CheckBox onMemory = new CheckBox { Text = AppLanguage.Text("High machine memory", "Mémoire de la machine élevée"), AutoSize = true };
         private readonly CheckBox onCheat = new CheckBox { Text = AppLanguage.Text("Anti-cheat suspect", "Suspect de l’anti-triche"), AutoSize = true };
+        private readonly CheckBox onBackup = new CheckBox { Text = AppLanguage.Text("Backup or restore done from ServerHome", "Sauvegarde ou restauration faite depuis ServerHome"), AutoSize = true };
         private readonly NumericUpDown memory = new NumericUpDown { Minimum = 50, Maximum = 99, Value = 90, Width = 70 };
         private readonly NumericUpDown cooldown = new NumericUpDown { Minimum = 1, Maximum = 1440, Value = 10, Width = 70 };
         private readonly Button save = new Button { Text = AppLanguage.Text("Save", "Enregistrer"), AutoSize = true };
@@ -25,21 +26,21 @@ namespace ProjetInfo
         internal AlertsDialog()
         {
             Text = AppLanguage.Text("Alerts", "Alertes");
-            ClientSize = new Size(600, 610);
+            ClientSize = new Size(600, 650);
             var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(16), AutoScroll = true };
             panel.Controls.Add(enabled);
-            panel.Controls.Add(new Label { Text = AppLanguage.Text("Webhook address (Discord webhook, or any address that accepts a JSON POST such as your future bot):", "Adresse du webhook (webhook Discord, ou toute adresse acceptant un POST JSON comme votre futur bot) :"), AutoSize = true, MaximumSize = new Size(540, 0) });
+            panel.Controls.Add(new Label { Text = AppLanguage.Text("Webhook address (Discord, Slack, Telegram \"https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>\", or any address that accepts a JSON POST such as your future bot):", "Adresse du webhook (Discord, Slack, Telegram « https://api.telegram.org/bot<jeton>/sendMessage?chat_id=<id> », ou toute adresse acceptant un POST JSON comme votre futur bot) :"), AutoSize = true, MaximumSize = new Size(540, 0) });
             panel.Controls.Add(url);
             panel.Controls.Add(reveal);
             panel.Controls.Add(new Label { Text = AppLanguage.Text("Send an alert when:", "Envoyer une alerte quand :"), AutoSize = true, Margin = new Padding(3, 12, 3, 3) });
-            foreach (var box in new[] { onStart, onStop, onCrash, onMemory, onCheat }) panel.Controls.Add(box);
+            foreach (var box in new[] { onStart, onStop, onCrash, onMemory, onCheat, onBackup }) panel.Controls.Add(box);
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             row.Controls.Add(new Label { Text = AppLanguage.Text("Memory threshold (%)", "Seuil de mémoire (%)"), AutoSize = true, Margin = new Padding(3, 6, 8, 3) });
             row.Controls.Add(memory);
             row.Controls.Add(new Label { Text = AppLanguage.Text("Pause between repeats (min)", "Pause entre deux répétitions (min)"), AutoSize = true, Margin = new Padding(18, 6, 8, 3) });
             row.Controls.Add(cooldown);
             panel.Controls.Add(row);
-            panel.Controls.Add(new Label { Text = AppLanguage.Text("The address is stored encrypted for your Windows account. Alerts are sent only while ServerHome is open and connected; they do not work when the application is closed. The Discord format is used automatically for Discord webhooks; any other address receives {server, level, type, message, time} as JSON.", "L’adresse est enregistrée chiffrée pour votre compte Windows. Les alertes ne sont envoyées que lorsque ServerHome est ouvert et connecté ; elles ne fonctionnent pas application fermée. Le format Discord est utilisé automatiquement pour un webhook Discord ; toute autre adresse reçoit {server, level, type, message, time} en JSON."), AutoSize = true, MaximumSize = new Size(540, 0), Margin = new Padding(3, 12, 3, 3) });
+            panel.Controls.Add(new Label { Text = AppLanguage.Text("The address is stored encrypted for your Windows account. Alerts are sent only while ServerHome is open and connected; they do not work when the application is closed. The Discord, Slack and Telegram formats are used automatically; any other address receives {server, level, type, message, time} as JSON.", "L’adresse est enregistrée chiffrée pour votre compte Windows. Les alertes ne sont envoyées que lorsque ServerHome est ouvert et connecté ; elles ne fonctionnent pas application fermée. Le format Discord, Slack ou Telegram est utilisé automatiquement ; toute autre adresse reçoit {server, level, type, message, time} en JSON."), AutoSize = true, MaximumSize = new Size(540, 0), Margin = new Padding(3, 12, 3, 3) });
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             buttons.Controls.Add(save);
             buttons.Controls.Add(test);
@@ -60,7 +61,7 @@ namespace ProjetInfo
             enabled.Checked = s.Enabled;
             url.Text = s.Url;
             onStart.Checked = s.OnStart; onStop.Checked = s.OnStop; onCrash.Checked = s.OnCrash;
-            onMemory.Checked = s.OnMemory; onCheat.Checked = s.OnCheat;
+            onMemory.Checked = s.OnMemory; onCheat.Checked = s.OnCheat; onBackup.Checked = s.OnBackup;
 
             memory.Value = Math.Max(memory.Minimum, Math.Min(memory.Maximum, s.MemoryPercent));
             cooldown.Value = Math.Max(cooldown.Minimum, Math.Min(cooldown.Maximum, s.CooldownMinutes));
@@ -84,7 +85,7 @@ namespace ProjetInfo
                 var s = new AlertSettings
                 {
                     Enabled = enabled.Checked, OnStart = onStart.Checked, OnStop = onStop.Checked, OnCrash = onCrash.Checked,
-                    OnMemory = onMemory.Checked, OnCheat = onCheat.Checked,
+                    OnMemory = onMemory.Checked, OnCheat = onCheat.Checked, OnBackup = onBackup.Checked,
 
                     MemoryPercent = (int)memory.Value, CooldownMinutes = (int)cooldown.Value
                 };

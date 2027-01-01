@@ -108,6 +108,34 @@ Set-Field $event 'Message' ('x' * 5000)
 $long = (Invoke-Static 'AlertPayload' 'Build' @('http://h/x', $event)) | ConvertFrom-Json
 Check ($long.message.Length -le 1801) 'message truncated'
 
+# --- Slack, Telegram et alertes de sauvegarde -----------------------------------------------------------
+Set-Field $event 'Message' "ligne 1`nligne `"2`""
+$slackUrl = 'https://hooks.slack.com/services/T000/B000/XXXX'
+Check (Invoke-Static 'AlertPayload' 'IsSlack' @($slackUrl)) 'slack detected'
+Check (-not (Invoke-Static 'AlertPayload' 'IsSlack' @('https://evil.example/services/T/B/X'))) 'non-slack host not treated as slack'
+Check (-not (Invoke-Static 'AlertPayload' 'IsSlack' @('http://hooks.slack.com/services/T/B/X'))) 'slack needs https'
+Check (-not (Invoke-Static 'AlertPayload' 'IsSlack' @('https://hooks.slack.com/other'))) 'slack needs the services path'
+$slack = (Invoke-Static 'AlertPayload' 'Build' @($slackUrl, $event)) | ConvertFrom-Json
+Check ($slack.text -match 'Mon "Serveur"' -and $slack.text -match 'ligne 1' -and $slack.text -match 'ligne "2"' -and $null -eq $slack.embeds) 'slack payload uses text'
+$tgUrl = 'https://api.telegram.org/bot123456:ABC-def/sendMessage?chat_id=-100123'
+Check (Invoke-Static 'AlertPayload' 'IsTelegram' @($tgUrl)) 'telegram detected'
+$args1 = [object[]]@($tgUrl, $null)
+$tgOk = (Get-ModelType 'AlertPayload').GetMethod('TelegramChatId', $flags).Invoke($null, $args1)
+Check ($tgOk -and $args1[1] -eq '-100123') 'telegram chat id extracted'
+foreach ($bad in 'https://api.telegram.org/bot1:A/sendMessage', 'https://api.telegram.org/bot1:A/sendMessage?chat_id=', 'http://api.telegram.org/bot1:A/sendMessage?chat_id=1', 'https://evil.example/bot1:A/sendMessage?chat_id=1', 'https://api.telegram.org/file/x?chat_id=1', 'https://api.telegram.org/bot1:A/getMe?chat_id=1', ('https://api.telegram.org/bot1:A/sendMessage?chat_id=' + ('9' * 65))) {
+	Check (-not (Invoke-Static 'AlertPayload' 'IsTelegram' @($bad))) "telegram refused: $bad"
+}
+$tg = (Invoke-Static 'AlertPayload' 'Build' @($tgUrl, $event)) | ConvertFrom-Json
+Check ($tg.chat_id -eq '-100123' -and $tg.text -match 'Mon "Serveur"' -and $tg.text -match 'ligne "2"') 'telegram payload has chat_id and text'
+$other = (Invoke-Static 'AlertPayload' 'Build' @('https://example.com/hook', $event)) | ConvertFrom-Json
+Check ($other.server -eq 'Mon "Serveur"' -and $null -eq $other.chat_id) 'other URLs keep the generic payload'
+$settings = New-Model 'AlertSettings'
+Check ((Get-Field $settings 'OnBackup') -eq $true) 'backup alerts are on by default'
+Check ((Invoke-Static 'AlertCenter' 'Wants' @($settings, 'backup')) -and (Invoke-Static 'AlertCenter' 'Wants' @($settings, 'restore'))) 'backup and restore follow the backup option'
+Set-Field $settings 'OnBackup' $false
+Check ((-not (Invoke-Static 'AlertCenter' 'Wants' @($settings, 'backup'))) -and (-not (Invoke-Static 'AlertCenter' 'Wants' @($settings, 'restore')))) 'backup alerts can be disabled'
+Check ((Invoke-Static 'AlertCenter' 'CooldownFor' @($settings, 'restore')) -eq [TimeSpan]::FromMinutes(1)) 'restore cooldown'
+
 # --- Délai de répit -------------------------------------------------------------------------------------
 Invoke-Static 'AlertCenter' 'ResetCooldowns'
 $now = [DateTime]::UtcNow

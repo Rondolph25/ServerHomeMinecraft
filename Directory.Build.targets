@@ -16,6 +16,15 @@
     <EmbeddedResource Include="$(MSBuildProjectDirectory)\ServerBackup.sh">
       <LogicalName>ServerHome.ServerBackup.sh</LogicalName>
     </EmbeddedResource>
+    <Compile Remove="$(MSBuildProjectDirectory)\BackupRestore.cs;$(MSBuildProjectDirectory)\ConfigEditor.cs;$(MSBuildProjectDirectory)\PerformanceHistory.cs;$(MSBuildProjectDirectory)\ScheduledTasks.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\BackupRestore.cs;$(MSBuildProjectDirectory)\ConfigEditor.cs;$(MSBuildProjectDirectory)\PerformanceHistory.cs;$(MSBuildProjectDirectory)\ScheduledTasks.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\BackupRestore.sh;$(MSBuildProjectDirectory)\ScheduledTasks.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\BackupRestore.sh">
+      <LogicalName>ServerHome.BackupRestore.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\ScheduledTasks.sh">
+      <LogicalName>ServerHome.ScheduledTasks.sh</LogicalName>
+    </EmbeddedResource>
     <Compile Remove="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\CpuAffinity.sh" />

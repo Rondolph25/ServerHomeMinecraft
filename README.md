@@ -68,11 +68,24 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 
 ### 💾 Sauvegardes
 - Sauvegardes **manuelles ou automatiques** (toutes les X heures, au choix), stockées dans le dossier `ServerHome data` d'Ubuntu.
+- **Restauration** (bouton *Restaurer…* de la fenêtre des sauvegardes, Ubuntu uniquement) : le serveur doit être **arrêté**. Le script vérifie l'archive (archive lisible, aucun chemin ou lien dangereux, pas de fichier spécial, espace disque suffisant), crée une **copie de sécurité `pre-restore-…`** (les 3 dernières sont conservées), remplace les mondes puis extrait la sauvegarde, et **remet l'état précédent en cas d'échec**. Les fichiers absents de la sauvegarde sont conservés.
+
+### ⏰ Tâches planifiées (Ubuntu)
+- Page **Avancé → Tâches planifiées** : redémarrer, arrêter, démarrer le serveur ou envoyer une **commande de console** à une heure choisie et pour les **jours de la semaine** voulus (jusqu'à 20 tâches), avec des **avertissements aux joueurs** (jusqu'à 5, de 1 à 120 minutes avant) dont le texte est modifiable.
+- Exécuté par le `cron` d'Ubuntu : les tâches continuent **sans que ServerHome soit ouvert**. La liste est validée côté serveur, une anti-duplication évite deux exécutions dans la même minute, et les modifications manuelles de l'entrée cron sont refusées.
+
+### 📈 Historique des performances
+- Page **Avancé → Historique des performances** : courbes CPU, mémoire et nombre de joueurs sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, avec un résumé (moyennes, pics, temps en marche). Fonctionne aussi en mode local.
+- Un relevé par minute, **uniquement tant que la page du serveur est ouverte** dans ServerHome ; données de la **machine** (pas du seul processus Java), conservées 30 jours dans `ServerHomeData\History`.
+
+### 📝 Éditeur de fichiers de configuration
+- Page **Avancé → Fichiers de config** : modifie `server.properties`, `.yml`, `.json`, `.toml`, `.cfg`… du serveur, des dossiers `config`, `plugins`, `defaultconfigs` et `world/serverconfig` (1 Mo maximum, UTF-8 uniquement, BOM et fins de ligne conservés).
+- Vérification JSON/YAML avant l'enregistrement, copie `.serverhome-bak` de l'ancienne version (bouton *Charger l'ancienne version*), remplacement atomique, et **refus d'écraser** un fichier modifié entre-temps. Conseil : arrêter le serveur avant de modifier.
 
 ### 🔔 Alertes (webhook)
-- Page **Avancé → Alertes (webhook)** : ServerHome envoie un message sur un **webhook Discord** (format détecté automatiquement) ou sur toute adresse acceptant un POST JSON `{server, level, type, message, time}` (pour un futur bot).
-- Événements : serveur démarré, arrêté, **planté (avec diagnostic)**, mémoire de la machine élevée, suspect de l'anti-triche. Délai de répit anti-spam, bouton de test.
-- L'adresse est enregistrée **chiffrée** (compte Windows). Les alertes ne partent **que lorsque ServerHome est ouvert** et connecté au serveur.
+- Page **Avancé → Alertes (webhook)** : ServerHome envoie un message sur un **webhook Discord, Slack ou Telegram** (adresse `https://api.telegram.org/bot<jeton>/sendMessage?chat_id=<id>`, format détecté automatiquement) ou sur toute adresse acceptant un POST JSON `{server, level, type, message, time}` (pour un futur bot).
+- Événements : serveur démarré, arrêté, **planté (avec diagnostic)**, mémoire de la machine élevée, suspect de l'anti-triche, **sauvegarde ou restauration effectuée depuis ServerHome**. Délai de répit anti-spam, bouton de test.
+- L'adresse est enregistrée **chiffrée** (compte Windows). Les alertes ne partent **que lorsque ServerHome est ouvert** et connecté au serveur : les sauvegardes, redémarrages et tâches lancés par le `cron` d'Ubuntu n'envoient donc pas d'alerte.
 
 ### 🩺 Diagnostic des plantages
 - Page **Avancé → Diagnostic des plantages** : lit `crash-reports/` et `logs/latest.log` (Forge, NeoForge, Fabric, Paper, Vanilla) et explique la cause probable : mémoire, mauvaise version de Java, port occupé, EULA, dépendance manquante, Mixin, monde corrompu, serveur figé, mod incompatible…
@@ -154,13 +167,14 @@ ServerHomeMinecraft/
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, accès public, global)
+├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, accès public, restauration, tâches planifiées, outils, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
 ```
 
 ## ⚠️ Bon à savoir
 
+- Restauration, tâches planifiées et éditeur de configuration passent par SSH et ne sont **pas disponibles en mode local** ni dans l'application Android. Leurs scripts sont testés avec de faux `tmux`/`crontab`/`date` sous Git Bash, mais **pas encore validés sur un Ubuntu réel** : essayez d'abord sur un serveur de test.
 - Plusieurs fonctions récentes (DimThread, Folia, répartition des cœurs, collecteurs anti-triche) ont été compilées mais **pas toutes validées sur un serveur réel**. Faites une sauvegarde avant de les utiliser.
 - Les données de l'application sont rangées dans le dossier `ServerHomeData` à côté de l'exécutable. Les icônes sont dans `%LocalAppData%\ServerHomeMinecraft\ItemIcons`.
 - Minecraft est une marque de Mojang Studios / Microsoft. Ce projet n'est affilié à aucun des deux.

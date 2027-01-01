@@ -191,6 +191,10 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="BedrockCrossplay.cs" />
+    <Compile Include="BackupRestore.cs" />
+    <Compile Include="ConfigEditor.cs" />
+    <Compile Include="PerformanceHistory.cs" />
+    <Compile Include="ScheduledTasks.cs" />
     <Compile Include="BedrockDialog.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -401,10 +405,15 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="ServerBackup.sh" />
+    <None Include="BackupRestore.sh" />
+    <None Include="ScheduledTasks.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
     <None Include="Tests\Bedrock.Tests.ps1" />
+    <None Include="Tests\Restore.Tests.ps1" />
+    <None Include="Tests\Scheduler.Tests.ps1" />
+    <None Include="Tests\Tools.Tests.ps1" />
     <None Include="Tests\Global.Tests.ps1" />
     <None Include="Tests\Inventory.Tests.ps1" />
     <None Include="Tests\Profiles.Tests.ps1" />

@@ -18,6 +18,9 @@ namespace ProjetInfo
     internal sealed class ServerBackupDialog : Form
     {
         private readonly ServerBackup backup;
+        private readonly string directory;
+        private readonly string serverName;
+        private readonly Button restore = new Button { Text = AppLanguage.Text("Restore...", "Restaurer..."), AutoSize = true };
         private readonly CheckBox enabled = new CheckBox { Text = AppLanguage.Text("Enable automatic backups", "Activer les sauvegardes automatiques"), AutoSize = true };
         private readonly NumericUpDown interval = new NumericUpDown { Minimum = 1, Maximum = 525600, Value = 12, Width = 90 };
         private readonly ComboBox unit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
@@ -31,6 +34,8 @@ namespace ProjetInfo
 
         internal ServerBackupDialog(string directory, string serverName)
         {
+            this.directory = directory;
+            this.serverName = serverName;
             backup = new ServerBackup(directory, serverName);
             Text = AppLanguage.Text("Server backups", "Sauvegardes du serveur");
             ClientSize = new Size(610, 590);
@@ -68,12 +73,19 @@ namespace ProjetInfo
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             buttons.Controls.Add(save);
             buttons.Controls.Add(now);
+            buttons.Controls.Add(restore);
             panel.Controls.Add(buttons);
             info.Text = AppLanguage.Text("Loading...", "Chargement...");
             panel.Controls.Add(info);
             Controls.Add(panel);
             save.Click += async (sender, e) => await SaveAsync();
             now.Click += async (sender, e) => await BackupNowAsync();
+            restore.Click += async (sender, e) =>
+            {
+                try { using (var dialog = new BackupRestoreDialog(directory, serverName)) dialog.ShowDialog(this); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                await RefreshAsync();
+            };
             Shown += async (sender, e) => await LoadAsync();
             FormClosing += (sender, e) =>
             {
@@ -94,6 +106,16 @@ namespace ProjetInfo
             content.Enabled = !value && loaded;
             save.Enabled = !value && loaded;
             now.Enabled = !value && loaded;
+            restore.Enabled = !value && loaded;
+        }
+
+        private async Task RefreshAsync()
+        {
+            if (busy) return;
+            SetBusy(true);
+            try { Display(await Task.Run(() => backup.Read())); }
+            catch (Exception ex) { info.Text = AppLanguage.Text("Could not refresh the status: ", "Impossible d’actualiser l’état : ") + ex.Message; }
+            finally { SetBusy(false); }
         }
 
         private void Display(ServerBackup.State state)
@@ -167,10 +189,12 @@ namespace ProjetInfo
                 string message = AppLanguage.Text("Backup saved: ", "Sauvegarde enregistrée : ") + made.Item1 + " (" + ServerBackup.FormatBytes(made.Item2) + ").";
                 if (made.Item3 == "external")
                     message += "\n\n" + AppLanguage.Text("The server is running outside ServerHome, so world saving could not be paused: the copy may be slightly inconsistent. Stop the server for a perfect copy.", "Le serveur tourne hors de ServerHome : la sauvegarde du monde n’a pas pu être suspendue, la copie peut être légèrement incohérente. Arrêtez le serveur pour une copie parfaite.");
+                AlertCenter.Notify(serverName, "backup", "info", AppLanguage.Text("Backup saved: ", "Sauvegarde enregistrée : ") + made.Item1 + " (" + ServerBackup.FormatBytes(made.Item2) + ").", made.Item1);
                 MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
+                AlertCenter.Notify(serverName, "backup", "warning", AppLanguage.Text("Backup failed: ", "Échec de la sauvegarde : ") + ex.Message, "failed");
                 MessageBox.Show(this, AppLanguage.Text("Backup failed: ", "Échec de la sauvegarde : ") + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             try { Display(await Task.Run(() => backup.Read())); }

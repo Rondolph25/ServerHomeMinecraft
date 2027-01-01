@@ -24,6 +24,7 @@ namespace ProjetInfo
         [DataMember] internal bool OnCrash;
         [DataMember] internal bool OnMemory;
         [DataMember] internal bool OnCheat;
+        [DataMember] internal bool OnBackup;
         [DataMember] internal int MemoryPercent;
         [DataMember] internal int CooldownMinutes;
 
@@ -34,7 +35,7 @@ namespace ProjetInfo
 
         private void SetDefaults()
         {
-            OnStart = true; OnCrash = true; OnMemory = true; OnCheat = true;
+            OnStart = true; OnCrash = true; OnMemory = true; OnCheat = true; OnBackup = true;
             MemoryPercent = 90; CooldownMinutes = 10;
         }
 
@@ -82,6 +83,39 @@ namespace ProjetInfo
                 && uri.AbsolutePath.StartsWith("/api/webhooks/", StringComparison.Ordinal);
         }
 
+        internal static bool IsSlack(string url)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(url ?? "", UriKind.Absolute, out uri)) return false;
+            return uri.Scheme == Uri.UriSchemeHttps && uri.Host.ToLowerInvariant() == "hooks.slack.com" && uri.AbsolutePath.StartsWith("/services/", StringComparison.Ordinal);
+        }
+
+        // Adresse de la forme https://api.telegram.org/bot<jeton>/sendMessage?chat_id=<identifiant>
+        internal static bool IsTelegram(string url)
+        {
+            string chat;
+            return TelegramChatId(url, out chat);
+        }
+
+        internal static bool TelegramChatId(string url, out string chatId)
+        {
+            chatId = null;
+            Uri uri;
+            if (!Uri.TryCreate((url ?? "").Trim(), UriKind.Absolute, out uri)) return false;
+            if (uri.Scheme != Uri.UriSchemeHttps || uri.Host.ToLowerInvariant() != "api.telegram.org") return false;
+            if (!uri.AbsolutePath.StartsWith("/bot", StringComparison.Ordinal) || !uri.AbsolutePath.EndsWith("/sendMessage", StringComparison.Ordinal)) return false;
+            foreach (string part in uri.Query.TrimStart('?').Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part.Substring(0, eq) == "chat_id")
+                {
+                    string value = Uri.UnescapeDataString(part.Substring(eq + 1));
+                    if (value.Length > 0 && value.Length <= 64) { chatId = value; return true; }
+                }
+            }
+            return false;
+        }
+
         internal static bool IsValidUrl(string url)
         {
             Uri uri;
@@ -125,6 +159,11 @@ namespace ProjetInfo
                 string title = Title(e);
                 return "{\"username\":\"ServerHome\",\"embeds\":[{\"title\":\"" + Escape(title) + "\",\"description\":\"" + Escape(message) + "\",\"color\":" + color.ToString(CultureInfo.InvariantCulture) + ",\"timestamp\":\"" + time + "\"}]}";
             }
+            if (IsSlack(url))
+                return "{\"text\":\"" + Escape(Title(e) + "\n" + message) + "\"}";
+            string chat;
+            if (TelegramChatId(url, out chat))
+                return "{\"chat_id\":\"" + Escape(chat) + "\",\"text\":\"" + Escape(Title(e) + "\n" + message) + "\"}";
             return "{\"server\":\"" + Escape(e.Server) + "\",\"level\":\"" + Escape(e.Level) + "\",\"type\":\"" + Escape(e.Type) + "\",\"message\":\"" + Escape(message) + "\",\"time\":\"" + time + "\"}";
         }
 
@@ -199,6 +238,7 @@ namespace ProjetInfo
                 case "crash": return s.OnCrash;
                 case "memory": return s.OnMemory;
                 case "cheat": return s.OnCheat;
+                case "backup": case "restore": return s.OnBackup;
                 case "test": return true;
                 default: return false;
             }
@@ -224,7 +264,7 @@ namespace ProjetInfo
         {
             switch (type)
             {
-                case "start": case "stop": case "crash": return TimeSpan.FromMinutes(1);
+                case "start": case "stop": case "crash": case "backup": case "restore": return TimeSpan.FromMinutes(1);
                 case "memory": return TimeSpan.FromMinutes(Math.Max(15, s.CooldownMinutes));
                 case "test": return TimeSpan.Zero;
                 default: return TimeSpan.FromMinutes(s.CooldownMinutes);
