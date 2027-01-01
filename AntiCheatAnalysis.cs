@@ -61,10 +61,10 @@ namespace ProjetInfo
                 report.AppendLine();
                 string world = PlayerInformationDialog.ReadWorldName(sftp, root);
                 var operators = ReadOperators(sftp, root);
-                AppendMining(report, sftp, root + "/" + world + "/stats", names, findings);
+                AppendMining(report, sftp, root + "/" + world + "/stats", names, findings, endpoint, operators);
                 if (!quick) AntiCheatAdvancements.Append(report, sftp, root, world, names, findings);
                 // Les op ont le créatif, WorldEdit et le vol : leurs statistiques et leur progression ne prouvent rien.
-                int exempt = findings.RemoveAll(f => operators.Contains(f.Name) && (f.Key == "xray" || f.Key.StartsWith("stat-", StringComparison.Ordinal) || f.Key.StartsWith("adv-", StringComparison.Ordinal)));
+                int exempt = findings.RemoveAll(f => operators.Contains(f.Name) && (f.Key == "xray" || f.Key.StartsWith("stat-", StringComparison.Ordinal) || f.Key.StartsWith("trend-", StringComparison.Ordinal) || f.Key.StartsWith("adv-", StringComparison.Ordinal)));
                 if (exempt > 0) report.AppendLine(AppLanguage.Text(exempt + " statistics-based finding(s) ignored for server operators.", exempt + " constat(s) fondé(s) sur les statistiques ignoré(s) pour les opérateurs du serveur."));
                 if (!quick)
                     using (var store = new AntiCheatStore(endpoint)) AntiCheatInventory.Append(report, sftp, store, root, world, names, findings);
@@ -170,13 +170,15 @@ namespace ProjetInfo
                 "(!) = 10 déplacements rapides ou plus, 2 kicks de vol ou plus, ou une attaque invalide. Lag, perles du Néant, boosts d’élytres et véhicules provoquent aussi ces messages."));
         }
 
-        private static void AppendMining(StringBuilder report, SftpClient sftp, string statsDirectory, Dictionary<string, string> names, List<AntiCheatSignal> findings)
+        private static void AppendMining(StringBuilder report, SftpClient sftp, string statsDirectory, Dictionary<string, string> names, List<AntiCheatSignal> findings, AntiCheatEndpoint endpoint, ICollection<string> operators)
         {
             report.AppendLine("== " + AppLanguage.Text("X-ray indicator (mined blocks statistics)", "Indicateur x-ray (statistiques de blocs minés)") + " ==");
             if (!sftp.Exists(statsDirectory)) { report.AppendLine(AppLanguage.Text("No statistics folder found.", "Aucun dossier de statistiques trouvé.")); return; }
             var overworld = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
             var nether = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
             var profiles = new List<AntiCheatProfile>();
+            var trend = new List<AntiCheatTrendPoint>();
+            DateTime captured = DateTime.UtcNow;
             var files = sftp.ListDirectory(statsDirectory).Where(f => f.IsRegularFile && Regex.IsMatch(f.Name, @"\A[0-9a-fA-F\-]{36}\.json\z") && f.Length <= 10 * 1024 * 1024).Take(MaxStatsFiles).ToList();
             foreach (ISftpFile file in files)
             {
@@ -191,9 +193,12 @@ namespace ProjetInfo
                 stats.Stats.TryGetValue("minecraft:used", out used);
                 bool hasMined = stats.Stats.TryGetValue("minecraft:mined", out mined);
                 if (custom != null) profiles.Add(AntiCheatProfile.From(name, custom, hasMined ? mined : null, used));
+                long[] ow = hasMined ? new[] { Sum(mined, OverworldBulk), Sum(mined, OverworldRare) } : new long[2];
+                long[] ne = hasMined ? new[] { Sum(mined, NetherBulk), Sum(mined, NetherRare) } : new long[2];
+                if (custom != null) trend.Add(AntiCheatTrend.From(uuid, name, custom, hasMined ? mined : null, ow[0] + ne[0], ow[1] + ne[1], captured));
                 if (!hasMined) continue;
-                overworld[name] = new[] { Sum(mined, OverworldBulk), Sum(mined, OverworldRare) };
-                nether[name] = new[] { Sum(mined, NetherBulk), Sum(mined, NetherRare) };
+                overworld[name] = ow;
+                nether[name] = ne;
             }
             report.AppendLine(AppLanguage.Text("Statistics files read: ", "Fichiers de statistiques lus : ") + files.Count);
             AppendMiningSection(report, AppLanguage.Text("Overworld (diamond and emerald ore / stone)", "Overworld (minerai de diamant et d’émeraude / pierre)"), overworld, findings);
@@ -202,6 +207,7 @@ namespace ProjetInfo
                 "(!) = ratio of at least 3% and 3 times the rest of the server, with at least " + MinBulk + " common blocks and " + MinRare + " rare ores mined. This is only an indicator: strip mining, caves, mods and small servers distort it. Compare with the player's world, mining logs or CoreProtect before any decision.",
                 "(!) = ratio d’au moins 3 % et 3 fois celui du reste du serveur, avec au moins " + MinBulk + " blocs courants et " + MinRare + " minerais rares minés. Ce n’est qu’un indicateur : minage en tranchée, grottes, mods et petits serveurs le faussent. Comparez avec le monde du joueur, les logs de minage ou CoreProtect avant toute décision."));
             AntiCheatProfiles.Append(report, profiles, findings);
+            AntiCheatTrend.Append(report, endpoint, trend, operators, findings);
         }
 
         internal static PlayerStatisticsFile ParseStats(Stream stream)

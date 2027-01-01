@@ -83,7 +83,7 @@ Step 'Ressources embarquées présentes' {
 	foreach ($expected in 'ServerHome.ServerBackup.sh', 'ServerHome.CpuAffinity.sh') { Assert ($names -contains $expected) ('Ressource manquante : ' + $expected) }
 }
 Step 'Collecteurs anti-triche fournis' {
-	Assert ((Get-ChildItem (Join-Path (Split-Path $assembly.Location) 'AntiCheatCollectors') -Filter 'serverhome-anticheat-*.jar' -File -ErrorAction SilentlyContinue).Count -ge 19) 'Collecteurs .jar manquants dans le dossier de sortie (attendus : 19).'
+	Assert ((Get-ChildItem (Join-Path (Split-Path $assembly.Location) 'AntiCheatCollectors') -Filter 'serverhome-anticheat-*.jar' -File -ErrorAction SilentlyContinue).Count -ge 21) 'Collecteurs .jar manquants dans le dossier de sortie (attendus : 21).'
 }
 
 # ---------- 2. Traduction des chemins Linux <-> Windows ----------

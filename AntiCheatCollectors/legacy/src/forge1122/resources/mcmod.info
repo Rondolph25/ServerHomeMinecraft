@@ -1,0 +1,10 @@
+[
+  {
+	"modid": "serverhome_anticheat",
+	"name": "ServerHome Anti-Cheat Telemetry",
+	"description": "Server-side telemetry for ServerHome anti-cheat (writes serverhome-anticheat/snapshot.json).",
+	"version": "1.0.0",
+	"mcversion": "1.12.2",
+	"authorList": ["ServerHome"]
+  }
+]

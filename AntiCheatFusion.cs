@@ -44,7 +44,7 @@ namespace ProjetInfo
         { return key == "item-illegal" || key == "item-overstack" || key == "item-enchant" || key == "item-extreme" || key == "dupe-unique"; }
 
         // Type de triche d’une clé d’alerte externe : « ext-speed » ou « ext-punished-speed » donnent « speed ».
-        private static readonly HashSet<string> OwnDetectors = new HashSet<string> { "fly", "speedlock", "angle", "reach", "reach-extreme", "click", "stat-nuker", "stat-place", "xray", "log-exploit" };
+        private static readonly HashSet<string> OwnDetectors = new HashSet<string> { "fly", "speedlock", "angle", "reach", "reach-extreme", "click", "stat-nuker", "stat-place", "xray", "log-exploit", "trend-xray", "trend-nuker", "trend-speed", "trend-fly" };
 
         internal static string ExternalKind(string key)
         { return key.StartsWith("ext-punished-", StringComparison.Ordinal) ? key.Substring(13) : key.Substring(4); }
@@ -55,7 +55,7 @@ namespace ProjetInfo
             switch (kind)
             {
                 case "reach": case "reach-extreme": case "angle": case "click": case "log-invalid": case "stat-pvp": return "combat";
-                case "xray": case "stat-nuker": case "stat-place": return "world";
+                case "xray": case "stat-nuker": case "stat-place": case "trend-xray": case "trend-nuker": return "world";
                 case "item-illegal": case "item-overstack": case "item-enchant": case "item-nbt": case "item-extreme": case "dupe-gain": case "dupe-unique": return "economy";
                 case "dupe-reconnect": case "log-exploit": case "adv-impossible": case "adv-rush": case "adv-burst": case "player-data": case "crash-player": return "exploit";
                 case "alt-link": return "history";
@@ -89,6 +89,10 @@ namespace ProjetInfo
                 case "player-data": return 2.5;
                 case "crash-player": return 2.5;
                 case "stat-nuker": return 1.5;
+                case "trend-xray": return 2.5;
+                case "trend-nuker": return 2;
+                case "trend-speed": return 2.5;
+                case "trend-fly": return 2.5;
                 case "stat-pvp": return 1.5;
                 case "item-illegal": return 3.5;
                 case "item-overstack": return 3.5;
@@ -109,16 +113,16 @@ namespace ProjetInfo
             if (key.StartsWith("ext-", StringComparison.Ordinal)) return AntiCheatExternal.CheatLabel(ExternalKind(key));
             switch (key)
             {
-                case "fly": case "log-floating": case "stat-fly": return AppLanguage.Text("Fly", "Vol (fly)");
-                case "speedlock": case "peer": case "log-quick": case "alert-0": case "stat-speed": return AppLanguage.Text("Speed", "Vitesse (speed)");
-                                case "stat-nuker": return "Nuker / FastBreak";
+                case "fly": case "log-floating": case "stat-fly": case "trend-fly": return AppLanguage.Text("Fly", "Vol (fly)");
+                case "speedlock": case "peer": case "log-quick": case "alert-0": case "stat-speed": case "trend-speed": return AppLanguage.Text("Speed", "Vitesse (speed)");
+                                case "stat-nuker": case "trend-nuker": return "Nuker / FastBreak";
                                 case "stat-pvp": return AppLanguage.Text("Abnormal PvP", "PvP anormal");
                 case "alert-2": return AppLanguage.Text("Elytra speed", "Vitesse en élytres");
                 case "reach": case "reach-extreme": return AppLanguage.Text("Reach", "Portée (reach)");
                 case "stat-place": return AntiCheatExternal.CheatLabel("scaffold");
                 case "angle": case "log-invalid": return AppLanguage.Text("Kill-aura", "Kill-aura");
                 case "click": case "alert-1": return AppLanguage.Text("Auto-click", "Auto-clic");
-                case "xray": return "X-ray";
+                case "xray": case "trend-xray": return "X-ray";
                 case "item-illegal": case "item-overstack": case "item-enchant": case "item-nbt": case "item-extreme": return AppLanguage.Text("Item hack (illegal items)", "Triche d’objets (objets illégaux)");
                 case "adv-impossible": case "adv-rush": case "adv-burst": return AppLanguage.Text("Impossible progression", "Progression impossible");
                 case "player-data": return AppLanguage.Text("Impossible player data", "Données joueur impossibles");
@@ -171,7 +175,7 @@ namespace ProjetInfo
                     else if (group.Key.StartsWith("ext-punished-", StringComparison.Ordinal)) proofs.Add(AppLanguage.Text("punished by an external anti-cheat: ", "sanctionné par un anti-cheat externe : ") + cheat);
                     else if (group.Key.StartsWith("recidive:", StringComparison.Ordinal)) proofs.Add(AppLanguage.Text("repeated on several days: ", "répété sur plusieurs jours : ") + cheat);
                     else if (group.Key.StartsWith("alert-", StringComparison.Ordinal) && group.Any(s => s.HalfLifeMinutes <= 0 && s.Weight >= 5)) proofs.Add(AppLanguage.Text("alert confirmed as suspicious by review", "alerte confirmée suspecte par la revue"));
-                    if (family != "history" && contribution >= 1.5 && !group.Key.StartsWith("stat-", StringComparison.Ordinal) && !group.Key.StartsWith("adv-", StringComparison.Ordinal) && group.Key != "crash-player" && group.Key != "player-data" && !group.Key.StartsWith("recidive:", StringComparison.Ordinal)) concordant++;
+                    if (family != "history" && contribution >= 1.5 && !group.Key.StartsWith("stat-", StringComparison.Ordinal) && !group.Key.StartsWith("trend-", StringComparison.Ordinal) && !group.Key.StartsWith("adv-", StringComparison.Ordinal) && group.Key != "crash-player" && group.Key != "player-data" && !group.Key.StartsWith("recidive:", StringComparison.Ordinal)) concordant++;
                     reasons.Add(new KeyValuePair<double, string>(contribution, group.First().Label + (weights.Count > 1 ? " x" + weights.Count : "") + " (+" + contribution.ToString("0.0") + ")"));
                 }
                 if (sum <= 0) continue;

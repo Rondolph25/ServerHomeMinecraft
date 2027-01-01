@@ -177,6 +177,7 @@
     <Compile Include="AntiCheatProfiles.cs" />
     <Compile Include="AntiCheatRegister.cs" />
     <Compile Include="AntiCheatStore.cs" />
+    <Compile Include="AntiCheatTrend.cs" />
     <Compile Include="AntiCheatUniversal.cs" />
     <Compile Include="AppLanguage.cs" />
     <Compile Include="AsianConsoleTranslations.cs" />

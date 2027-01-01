@@ -72,7 +72,7 @@ namespace ProjetInfo
                         string mappings;
                         if (!entries.TryGetValue("productionMappings", out mappings) || mappings != "verified")
                             throw new InvalidDataException(AppLanguage.Text("This Forge collector has not been qualified for production mappings. Installation is blocked to protect server startup.", "Ce collecteur Forge n’a pas été qualifié avec les mappings de production. Installation bloquée pour protéger le démarrage du serveur."));
-                        metadata = Metadata(zip, "META-INF/mods.toml");
+                        metadata = IsLegacyMinecraft(minecraft) ? Metadata(zip, "mcmod.info") : Metadata(zip, "META-INF/mods.toml");
                         break;
                     case "neoforge": metadata = NeoForgeMetadata(zip); break;
                     default: throw new InvalidDataException(AppLanguage.Text("Unsupported collector loader.", "Chargeur du collecteur non pris en charge."));
@@ -85,7 +85,13 @@ namespace ProjetInfo
         {
             Version version;
             return value != null && Regex.IsMatch(value, @"\A\d{1,3}\.\d{1,2}(?:\.\d{1,2})?\z")
-                && Version.TryParse(value, out version) && version >= new Version(1, 20, 1);
+                && Version.TryParse(value, out version) && version >= new Version(1, 6, 4);
+        }
+        // Forge avant 1.13 (FML 1.6.4 à 1.12.2) : métadonnées mcmod.info, pas de mods.toml ni de ModLauncher.
+        internal static bool IsLegacyMinecraft(string minecraft)
+        {
+            Version version;
+            return minecraft != null && Version.TryParse(minecraft, out version) && version < new Version(1, 13);
         }
         internal static void ValidateRuntime(string log, string loader) { ValidateRuntimeForVersions(log, loader, new[] { "1.21.1" }); }
         internal static string ValidateRuntimeForVersions(string log, string loader, string[] versions)
@@ -95,13 +101,13 @@ namespace ProjetInfo
             {
                 // Démarrage interrompu pendant le chargement des mods (crash, dépendance manquante) : la ligne « Starting minecraft server »
                 // n'existe pas encore, mais le chargeur annonce la version Minecraft. latest.log ne couvre qu'un seul lancement.
-                Match early = Regex.Match(log, @"(?im)^.*?(?:\bmod loading, version\s+[^,\r\n]+,\s+for MC\s+(?<version>\d+\.\d+(?:\.\d+)?)\b|--fml\.mcVersion,\s*(?<version>\d+\.\d+(?:\.\d+)?)\b|\bLoading Minecraft\s+(?<version>\d+\.\d+(?:\.\d+)?)\s+with Fabric Loader\b)");
+                Match early = Regex.Match(log, @"(?im)^.*?(?:\bmod loading, version\s+[^,\r\n]+,\s+for MC\s+(?<version>\d+\.\d+(?:\.\d+)?)\b|\bForge Mod Loader version\s+\S+\s+for Minecraft\s+(?<version>\d+\.\d+(?:\.\d+)?)\b|--fml\.mcVersion,\s*(?<version>\d+\.\d+(?:\.\d+)?)\b|\bLoading Minecraft\s+(?<version>\d+\.\d+(?:\.\d+)?)\s+with Fabric Loader\b)");
                 if (early.Success && versions.Contains(early.Groups["version"].Value, StringComparer.Ordinal))
                 {
                     string earlyMinecraft = early.Groups["version"].Value;
                     bool earlyCompatible = loader == "fabric" ? true
                         : loader == "neoforge" ? Regex.IsMatch(log, @"\b(?:NeoForge|net\.neoforged)\b")
-                        : loader == "forge" && Regex.IsMatch(log, @"\b(?:MinecraftForge|net\.minecraftforge|Forge mod loading)\b") && (!Regex.IsMatch(log, @"\b(?:NeoForge|net\.neoforged)\b") || IsLegacyForgeFamily(log));
+                        : loader == "forge" && Regex.IsMatch(log, @"\b(?:MinecraftForge|net\.minecraftforge|Forge mod loading|Forge Mod Loader|cpw\.mods\.fml)\b") && (!Regex.IsMatch(log, @"\b(?:NeoForge|net\.neoforged)\b") || IsLegacyForgeFamily(log));
                     if (earlyCompatible) return earlyMinecraft;
                 }
             }
@@ -115,7 +121,7 @@ namespace ProjetInfo
             bool compatible = loader == "paper" ? Regex.IsMatch(session, @"\b(?:This server is running|Running)\s+(?:Paper|Spigot|Purpur|Folia)\b")
                 : loader == "fabric" ? Regex.IsMatch(session, @"\bLoading Minecraft\s+" + Regex.Escape(minecraft) + @"\s+with Fabric Loader\b")
                 : loader == "neoforge" ? Regex.IsMatch(session, @"\b(?:NeoForge|net\.neoforged)\b")
-                : Regex.IsMatch(session, @"\b(?:MinecraftForge|net\.minecraftforge|Forge mod loading)\b") && (!Regex.IsMatch(session, @"\b(?:NeoForge|net\.neoforged)\b") || IsLegacyForgeFamily(session));
+                : Regex.IsMatch(session, @"\b(?:MinecraftForge|net\.minecraftforge|Forge mod loading|Forge Mod Loader|cpw\.mods\.fml)\b") && (!Regex.IsMatch(session, @"\b(?:NeoForge|net\.neoforged)\b") || IsLegacyForgeFamily(session));
             if (!compatible) throw new InvalidOperationException(AppLanguage.Text("Collector loader was not confirmed in the latest server startup. Do not install a mismatched mod or plugin.", "Le chargeur du collecteur n’a pas été confirmé au dernier démarrage. N’installez pas de mod ou plugin incompatible."));
             return minecraft;
         }
@@ -350,7 +356,7 @@ internal static string IncompatibilityReason(byte[] jar, ServerRuntime runtime)
         using (var stream = new MemoryStream(jar, false))
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
         {
-            if (info.Loader == "forge" || info.Loader == "neoforge")
+            if ((info.Loader == "forge" || info.Loader == "neoforge") && !(info.Loader == "forge" && IsLegacyMinecraft(info.Minecraft)))
             {
                 string contents = info.Loader == "forge" ? Metadata(zip, "META-INF/mods.toml") : NeoForgeMetadata(zip);
                 foreach (Match block in Regex.Matches(contents, @"(?ms)^\s*\[\[dependencies\.[^\]]+\]\]\s*(?<body>.*?)(?=^\s*\[\[|\z)"))
@@ -529,7 +535,12 @@ internal static List<string> CheckInstalledCollector(string remoteDirectory, str
                 string logPath = endpoint.Directory + "/logs/latest.log";
                 string log;
                 using (var stream = sftp.OpenRead(logPath)) log = Encoding.UTF8.GetString(Read(stream, 10 * 1024 * 1024));
-                string minecraft = ValidateRuntimeForVersions(log, loader, collector.Versions);
+                // Forge 1.7.10 n'écrit l'identification de FML que dans logs/fml-server-latest.log.
+                string validationLog = log;
+                string fmlLogPath = endpoint.Directory + "/logs/fml-server-latest.log";
+                if (loader == "forge" && collector.Versions.Any(IsLegacyMinecraft) && sftp.Exists(fmlLogPath) && sftp.GetAttributes(fmlLogPath).Size <= 10 * 1024 * 1024)
+                    using (var stream = sftp.OpenRead(fmlLogPath)) validationLog = log + "\n" + Encoding.UTF8.GetString(Read(stream, 10 * 1024 * 1024));
+                string minecraft = ValidateRuntimeForVersions(validationLog, loader, collector.Versions);
                 ServerRuntime runtime = DetectRuntime(sftp, endpoint.Directory, loader, null);
                 string incompatibility = IncompatibilityReason(jar, runtime);
                 if (incompatibility != null)

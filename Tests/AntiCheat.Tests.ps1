@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$AssemblyPath)
+﻿param([Parameter(Mandatory = $true)][string]$AssemblyPath)
 $ErrorActionPreference = 'Stop'
 $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path $AssemblyPath).Path)
 $flags = [Reflection.BindingFlags]'Public,NonPublic,Instance,Static'
@@ -243,6 +243,49 @@ foreach ($loader in @('paper', 'fabric', 'forge', 'neoforge')) {
 }
 $installer.GetMethod('ValidateRuntime', $flags).Invoke($null, @("Starting minecraft server version 1.20.1`nStopping server`nLoading Minecraft 1.21.1 with Fabric Loader 0.16.9`nStarting minecraft server version 1.21.1`n", 'fabric'))
 Reject { $installer.GetMethod('ValidateRuntime', $flags).Invoke($null, @("This server is running Paper version 1.21.1`nStarting minecraft server version 1.21.1`nStopping server`nStarting minecraft server version 1.21.1`n", 'paper')) } 'Old session falsely proved a plugin loader.'
+# Forge historiques : 1.12.2 (FML) et 1.7.10 (FML + ASM 4) ont leurs collecteurs ; 1.6.4 et les autres versions non vérifiées sont refusées.
+foreach ($mc in @('1.12.2', '1.7.10')) {
+	Assert ($null -ne $findCollector.Invoke($null, @([string]$collectorDirectory, 'forge', [string]$mc))) ('Legacy Forge collector missing: ' + $mc)
+	Assert ($null -eq $findCollector.Invoke($null, @([string]$collectorDirectory, 'neoforge', [string]$mc))) ('NeoForge selected for legacy ' + $mc)
+	Assert ($null -eq $findCollector.Invoke($null, @([string]$collectorDirectory, 'paper', [string]$mc))) ('Paper collector selected for legacy ' + $mc)
+}
+foreach ($mc in @('1.6.4', '1.8.9', '1.16.5')) {
+	Assert ($null -eq $findCollector.Invoke($null, @([string]$collectorDirectory, 'forge', [string]$mc))) ('Unverified Forge version accepted: ' + $mc)
+}
+$runtimeType = $installer.GetNestedType('ServerRuntime', $flags)
+function New-Runtime($loader, $loaderVersion, $minecraft) {
+	$runtime = [Activator]::CreateInstance($runtimeType, $true)
+	$runtimeType.GetField('Loader', $flags).SetValue($runtime, $loader)
+	$runtimeType.GetField('LoaderVersion', $flags).SetValue($runtime, $loaderVersion)
+	$runtimeType.GetField('Minecraft', $flags).SetValue($runtime, $minecraft)
+	$runtime
+}
+$incompatibility = $installer.GetMethod('IncompatibilityReason', $flags)
+$jar1122 = [IO.File]::ReadAllBytes((Join-Path $collectorDirectory 'serverhome-anticheat-forge-1.12.2.jar'))
+$jar1710 = [IO.File]::ReadAllBytes((Join-Path $collectorDirectory 'serverhome-anticheat-forge-1.7.10.jar'))
+Assert ($null -eq $incompatibility.Invoke($null, @($jar1122, (New-Runtime 'forge' '14.23.5.2860' '1.12.2')))) 'Legacy 1.12.2 collector rejected on a 1.12.2 server.'
+Assert ($null -eq $incompatibility.Invoke($null, @($jar1710, (New-Runtime 'forge' '10.13.4.1614' '1.7.10')))) 'Legacy 1.7.10 collector rejected on a 1.7.10 server.'
+Assert ($null -ne $incompatibility.Invoke($null, @($jar1710, (New-Runtime 'forge' '14.23.5.2860' '1.12.2')))) '1.7.10 collector accepted on a 1.12.2 server.'
+Assert ($null -ne $incompatibility.Invoke($null, @($jar1122, (New-Runtime 'neoforge' '21.1.1' '1.21.1')))) '1.12.2 collector accepted on NeoForge.'
+$log1122 = "[10:00:00] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.12.2`n[10:00:00] [main/INFO] [FML]: MinecraftForge v14.23.5.2860 Initialized`n"
+Assert ($runtimeValidator.Invoke($null, @([string]$log1122, 'forge', [string[]]@('1.12.2'))) -ceq '1.12.2') 'Forge 1.12.2 startup not recognised.'
+$log1710 = "[19:55:51] [Server thread/INFO]: Starting minecraft server version 1.7.10`n[19:55:52] [Server thread/INFO]: Preparing level `"world`"`n"
+Reject { $runtimeValidator.Invoke($null, @([string]$log1710, 'forge', [string[]]@('1.7.10'))) } 'Vanilla 1.7.10 log was accepted as Forge.'
+$fml1710 = $log1710 + "[19:55:50] [main/INFO] [FML]: Forge Mod Loader version 7.99.40.1614 for Minecraft 1.7.10 loading`n"
+Assert ($runtimeValidator.Invoke($null, @([string]$fml1710, 'forge', [string[]]@('1.7.10'))) -ceq '1.7.10') 'Forge 1.7.10 startup (FML banner) not recognised.'
+Reject { $runtimeValidator.Invoke($null, @([string]$log1122, 'forge', [string[]]@('1.7.10'))) } 'A 1.12.2 startup was accepted for the 1.7.10 collector.'
+$parseLegacy = (Get-ModelType 'ChunkyModInstaller').GetMethod('ParseLegacyForgeLog', $flags)
+$detected = $parseLegacy.Invoke($null, @([string]$log1122))
+Assert ($detected.Item1 -ceq 'forge' -and $detected.Item2 -ceq '1.12.2') 'Legacy Forge 1.12.2 runtime not detected from the log.'
+$detected = $parseLegacy.Invoke($null, @([string]$fml1710))
+Assert ($detected.Item1 -ceq 'forge' -and $detected.Item2 -ceq '1.7.10') 'Legacy Forge 1.7.10 runtime not detected from the logs.'
+Assert ($null -eq $parseLegacy.Invoke($null, @([string]$log1710))) 'Vanilla 1.7.10 detected as Forge.'
+Assert ($null -eq $parseLegacy.Invoke($null, @("Starting minecraft server version 1.21.1`nnet.minecraftforge.fml.ModLoader`n"))) 'Modern Forge must keep using the ModLauncher path.'
+# Statistiques réelles relevées sur les serveurs Forge 1.7.10 / 1.12.2 (fichier plat <uuid>.json).
+$legacyStats = '{"stat.flyOneCm":920,"stat.walkOneCm":88,"stat.playOneMinute":649,"stat.leaveGame":2,"achievement.exploreAllBiomes":{"value":0,"progress":["Plains"]}}'
+$legacyStream = New-Object IO.MemoryStream; $legacyBytes = [Text.Encoding]::UTF8.GetBytes($legacyStats); $legacyStream.Write($legacyBytes, 0, $legacyBytes.Length); $legacyStream.Position = 0
+$parsed = (Get-ModelType 'AntiCheatAnalysis').GetMethod('ParseStats', $flags).Invoke($null, @($legacyStream.psobject.BaseObject))
+Assert ($parsed.Stats['minecraft:custom']['minecraft:walk_one_cm'] -eq 88) 'Legacy statistics were not converted.'
 'Anti-cheat engine, required schema, thresholds, freshness and four runtime selectors passed.'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('ServerHome-AntiCheat-' + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($fixture) | Out-Null
@@ -331,3 +374,92 @@ try {
 	if ($monitor) { $monitor.Dispose() }
 	[IO.Directory]::Delete($fixture, $true)
 }
+
+# Analyse en fenêtre glissante (AntiCheatTrend) : logique pure, sans SSH.
+$trend = Get-ModelType 'AntiCheatTrend'
+$pointType = Get-ModelType 'AntiCheatTrendPoint'
+$now = [DateTime]::UtcNow
+function New-Point($uuid, $name, [double]$minutesAgo, [long]$ticks, [long]$bulk = 0, [long]$rare = 0, [long]$blocks = 0, [long]$jumps = 0, [long]$groundCm = 0, [long]$flyCm = 0) {
+	$point = [Activator]::CreateInstance($pointType, $true)
+	$values = @{ Uuid = $uuid; Name = $name; Time = $now.AddMinutes(-$minutesAgo); Ticks = $ticks; Bulk = $bulk; Rare = $rare; Blocks = $blocks; Jumps = $jumps; GroundCm = $groundCm; FlyCm = $flyCm }
+	foreach ($key in $values.Keys) { $pointType.GetField($key, $flags).SetValue($point, $values[$key]) }
+	$point
+}
+function New-PointList($points) {
+	$list = [Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($pointType))
+	foreach ($point in $points) { $list.Add($point) }
+	, $list
+}
+function Invoke-Trend($history, $current) {
+	$arguments = [object[]]::new(4)
+	$arguments[0] = $history; $arguments[1] = $current; $arguments[2] = $now; $arguments[3] = $null
+	, @($trend.GetMethod('Evaluate', $flags).Invoke($null, $arguments))
+}
+function Marks($windows, $name) { foreach ($w in $windows) { if ((Get-MemberValue $w 'Name') -eq $name) { return , @((Get-MemberValue $w 'Marks')) } }; , @() }
+function Flagged($windows) { @($windows | Where-Object { @((Get-MemberValue $_ 'Marks')).Count -gt 0 }) }
+function Uuid($i) { '00000000-0000-0000-0000-{0:D12}' -f $i }
+$hundredHours = 100L * 72000
+$twoHours = 2L * 72000
+function New-Server([scriptblock]$cheater) {
+	$history = @(); $current = @()
+	for ($i = 1; $i -le 7; $i++) {
+		$history += New-Point (Uuid $i) "Player$i" 180 $hundredHours
+		$current += & $cheater $i
+	}
+	[pscustomobject]@{ History = (New-PointList $history); Current = (New-PointList $current) }
+}
+
+# 1. Aller-retour du fichier d’historique et suppression des lignes invalides.
+$sample = New-PointList @((New-Point (Uuid 1) 'Player1' 60 5000 400 9 3000 20 123456 789), (New-Point (Uuid 2) 'Player2' 30 7000))
+$text = $trend.GetMethod('Serialize', $flags).Invoke($null, [object[]]@(, $sample)) + "garbage`nnot-a-uuid`t1`t2`t3`t4`t5`t6`t7`t8`n"
+$parsed = @($trend.GetMethod('Parse', $flags).Invoke($null, @($text, $now)))
+Assert ($parsed.Count -eq 2 -and (Get-MemberValue $parsed[0] 'Rare') -eq 9 -and (Get-MemberValue $parsed[0] 'FlyCm') -eq 789 -and (Get-MemberValue $parsed[1] 'Ticks') -eq 7000) 'Trend history did not survive a write/read round trip or accepted invalid lines.'
+
+# 2. Un joueur de 100 h qui se met à miner à 12 500 blocs/h : invisible en moyenne à vie, détecté sur la fenêtre.
+$server = New-Server { param($i) New-Point (Uuid $i) "Player$i" 0 ($hundredHours + $twoHours) 500 3 $(if ($i -eq 1) { 25000 } else { 1600 }) 40 1440000 }
+$windows = Invoke-Trend $server.History $server.Current
+Assert ((Marks $windows 'Player1') -contains 'trend-nuker') 'Recent mining burst by a long-time player was not detected.'
+Assert ((Marks $windows 'Player2').Count -eq 0) 'Normal player flagged by the windowed analysis.'
+
+# 3. Modpack qui accélère tout le monde : rien ne doit se déclencher.
+$server = New-Server { param($i) New-Point (Uuid $i) "Player$i" 0 ($hundredHours + $twoHours) 500 3 1600 40 3600000 }
+$windows = Invoke-Trend $server.History $server.Current
+Assert ((Flagged $windows).Count -eq 0) 'A server where everyone is fast triggered indicators (peer calibration failed).'
+
+# 4. Même vitesse, mais un seul joueur dépasse nettement les autres : détecté (5 blocs/s contre 2 blocs/s).
+$server = New-Server { param($i) New-Point (Uuid $i) "Player$i" 0 ($hundredHours + $twoHours) 500 3 1600 40 $(if ($i -eq 3) { 3600000 } else { 1440000 }) }
+$windows = Invoke-Trend $server.History $server.Current
+Assert ((Marks $windows 'Player3') -contains 'trend-speed' -and (Marks $windows 'Player4').Count -eq 0) 'Speed outlier was not isolated.'
+
+# 5. Ratio de minerais sur la fenêtre (30 minerais rares pour 500 blocs).
+$server = New-Server { param($i) New-Point (Uuid $i) "Player$i" 0 ($hundredHours + $twoHours) 1000 $(if ($i -eq 2) { 30 } else { 3 }) 1600 40 1440000 }
+$history = @(); for ($i = 1; $i -le 7; $i++) { $history += New-Point (Uuid $i) "Player$i" 180 $hundredHours 500 0 }
+$windows = Invoke-Trend (New-PointList $history) $server.Current
+Assert ((Marks $windows 'Player2') -contains 'trend-xray' -and (Marks $windows 'Player1').Count -eq 0) 'Windowed ore ratio outlier was not isolated.'
+
+# 6. Moins de 30 minutes de jeu entre les photos, ou photos incohérentes : aucune fenêtre (jamais de verdict sans données).
+$short = New-PointList @((New-Point (Uuid 1) 'Player1' 60 $hundredHours))
+$now20 = New-PointList @((New-Point (Uuid 1) 'Player1' 0 ($hundredHours + 20 * 1200) 0 0 50000))
+Assert ((Invoke-Trend $short $now20).Count -eq 0) 'A window shorter than 30 minutes of play was evaluated.'
+$impossible = New-PointList @((New-Point (Uuid 1) 'Player1' 0 ($hundredHours + 10 * 72000) 0 0 90000))
+Assert ((Invoke-Trend $short $impossible).Count -eq 0) 'More play time than elapsed time was accepted.'
+
+# 7. Fusion : catégories, poids et type de triche des nouveaux indicateurs.
+$fusion = Get-ModelType 'AntiCheatFusion'
+Assert ($fusion.GetMethod('Category', $flags).Invoke($null, @('trend-xray')) -eq 'world' -and $fusion.GetMethod('Category', $flags).Invoke($null, @('trend-speed')) -eq 'movement') 'Trend categories incorrect.'
+foreach ($key in 'trend-xray', 'trend-nuker', 'trend-speed', 'trend-fly') { Assert ($fusion.GetMethod('Weight', $flags).Invoke($null, @($key)) -gt 1) ('Trend weight missing: ' + $key) }
+Assert ($fusion.GetMethod('Cheat', $flags).Invoke($null, @('trend-fly')) -eq $fusion.GetMethod('Cheat', $flags).Invoke($null, @('stat-fly'))) 'trend-fly does not map to the fly cheat type.'
+
+# 8. Historique : photo au plus toutes les 2 h, remise à zéro si les compteurs diminuent.
+$merge = $trend.GetMethod('Merge', $flags)
+$arguments = [object[]]::new(4)
+$arguments[0] = (New-PointList @((New-Point (Uuid 1) 'Player1' 60 5000))); $arguments[1] = (New-PointList @((New-Point (Uuid 1) 'Player1' 0 6000))); $arguments[2] = $now; $arguments[3] = $false
+$result = @($merge.Invoke($null, $arguments))
+Assert ($result.Count -eq 1 -and -not $arguments[3]) 'A second snapshot was stored less than 2 hours after the first.'
+$arguments[0] = (New-PointList @((New-Point (Uuid 1) 'Player1' 200 5000))); $arguments[3] = $false
+$result = @($merge.Invoke($null, $arguments))
+Assert ($result.Count -eq 2 -and $arguments[3]) 'A snapshot older than 2 hours was not followed by a new one.'
+$arguments[0] = (New-PointList @((New-Point (Uuid 1) 'Player1' 200 9000))); $arguments[3] = $false
+$result = @($merge.Invoke($null, $arguments))
+Assert ($result.Count -eq 1 -and (Get-MemberValue $result[0] 'Ticks') -eq 6000) 'Reset statistics kept the old history.'
+'Windowed trend analysis, peer calibration, history merge and fusion mapping passed.'

@@ -76,6 +76,18 @@ from a neighboring version. Use Available collector versions in anti-cheat
 settings to view the exact jar coverage shipped with this copy. Check
 AntiCheatCollectors documentation for built adapters and remaining gaps.
 
+Legacy Forge (Minecraft 1.12.2 and 1.7.10): dedicated Java 8 collectors
+(AntiCheatCollectors\legacy, build.ps1). They were run on real Forge 1.12.2
+(14.23.5.2860) and Forge 1.7.10 (10.13.4.1614) servers with a protocol bot that
+walks, speeds and hits: snapshots are written, walking and speeding speeds, hit
+rate, hit regularity and the 10 s grace/exempt contexts are measured. Limits:
+only speed, hit rate and hit regularity are measured (no reach, angle or hover
+analysis); no real player or real Forge client was used; Forge 1.6.4 has NO
+collector (different API, not verified). The Forge 1.7.10 jar needs Java 8+ at
+runtime. Forge 1.7.10 writes its identification only in logs\fml-server-latest.log,
+which ServerHome reads as well. Statistics (stats\<uuid>.json) are read in the
+flat pre-1.13 format; advancements do not exist before 1.12.
+
 Collector platforms:
 - Paper / Spigot / Purpur: server plugin, put in plugins.
 - Fabric: server mod, requires Fabric API, put in mods.
@@ -183,7 +195,16 @@ file, a position beyond 30 million blocks or an experience level of 20,000+; cra
 and a crash that names a player as the entity being processed becomes a signal (crash exploit, but also mod bugs).
 Operators are ignored for statistics and progression. Limits: items of mods are never judged by vanilla rules, jetpacks,
 wings, creative mode and fly plugins fake the flight indicator, datapacks and staff commands fake progression, and
-nothing else here is a proof without corroboration from another family.Automatic check: while the collector answers (server online) and the server window is open, recent logs
+nothing else here is a proof without corroboration from another family.
+Recent-activity trend (windowed analysis): lifetime averages dilute a veteran who starts cheating, so each analysis also saves a snapshot of every
+player's statistics on the server (stats-history.log, at most one per 2 hours per player, kept 7 days) and compares the current statistics with the
+most recent snapshot that is at least 30 minutes of play old (within 48 hours). Flags: 5%+ rare ores (8+ ores in 400+ blocks), 12,000+ blocks mined per
+hour, 4.5+ blocks/s on the ground, or 30+ blocks per jump in the air, AND clearly above the other players of the same server (1.8 times the median
+and 5 median absolute deviations, when at least 5 other players are measured), so a modpack that speeds everyone up triggers nothing. Findings: trend-xray, trend-nuker,
+trend-speed, trend-fly (same families as their lifetime counterparts, heavier weights, repeats over several days add the repeat signal). Operators are ignored.
+No history means no verdict: the first analysis only stores a reference. Limits: thresholds are estimates to calibrate on your server; only the Paper collectors
+provide live advanced metrics, and a hint from statistics is never a proof.
+Automatic check: while the collector answers (server online) and the server window is open, recent logs
 (latest.log), statistics and linked accounts are re-analyzed every X minutes (3, 5, 10, 15, 30 or 60; default
 10; Configuration tab; saved per server in auto.cfg) and inventories are re-read every 5 minutes at most.
 "Off" stops both. A player reaching the Suspect level for the first time is shown in the status bar and logged.
@@ -222,6 +243,19 @@ Ouvrez Admin > Anti-cheat / revue manuelle. Cliquez sur un nom dans l’accueil
 serveur pour ses mesures et statistiques enregistrées. Les joueurs à examiner
 ou marqués suspects manuellement sont rouges. Leur identité est l’UUID, pas le
 nom. Une décision Normal concerne cette alerte, pas une exemption permanente.
+
+Forge historiques (Minecraft 1.12.2 et 1.7.10) : collecteurs Java 8 dédiés
+(AntiCheatCollectors\legacy, build.ps1). Ils ont tourné sur de vrais serveurs
+Forge 1.12.2 (14.23.5.2860) et Forge 1.7.10 (10.13.4.1614) avec un bot
+protocolaire qui marche, court et frappe : les snapshots sont écrits, vitesses de
+marche et de course, cadence et régularité des coups et contextes grâce/exempt
+de 10 s sont mesurés. Limites : seuls vitesse, cadence et régularité des coups
+sont mesurées (ni portée, ni angle, ni vol stationnaire) ; aucun vrai joueur ni
+vrai client Forge ; Forge 1.6.4 n’a PAS de collecteur (API différente, non
+vérifié). Le jar 1.7.10 exige Java 8 ou plus. Forge 1.7.10 n’écrit son
+identification que dans logs\fml-server-latest.log, que ServerHome lit aussi.
+Les statistiques (stats\<uuid>.json) sont lues au format plat d’avant 1.13 ;
+les progressions n’existent pas avant 1.12.
 
 Cible actuelle de l’amélioration : Forge 1.20.1 uniquement. Aucune nouvelle
 version Minecraft ni aucun nouveau chargeur ne sont ajoutés pendant cette phase
@@ -327,6 +361,16 @@ Calibrage et analyse (onglet Configuration et bouton Analyser) :
   >= 15 000 blocs minés par heure (nuker / fast-break) et >= 20 kills de joueurs avec un ratio
   kills/morts >= 10 (PvP anormal). Ces constats alimentent l’onglet Suspicion (Vitesse, Nuker / FastBreak,
   PvP anormal). Potions de vitesse, construction en créatif, duels et automatisation les faussent.
+- Tendance d’activité récente (analyse en fenêtre) : une moyenne sur tout le temps de jeu dilue un vétéran qui se met à
+  tricher. Chaque analyse enregistre donc une photo des statistiques de chaque joueur sur le serveur (stats-history.log,
+  au plus une toutes les 2 h par joueur, conservée 7 jours) et compare les statistiques actuelles à la photo la plus récente
+  vieille d’au moins 30 minutes de jeu (dans les 48 h). Indicateurs : >= 5 % de minerais rares (8 minerais ou plus dans 400 blocs
+  ou plus), >= 12 000 blocs minés par heure, >= 4,5 blocs/s au sol, ou >= 30 blocs par saut en l’air, ET nettement au-dessus des
+  autres joueurs du même serveur (1,8 fois la médiane et 5 écarts absolus médians, si au moins 5 autres joueurs sont mesurés) :
+  un modpack qui accélère tout le monde ne déclenche rien. Constats : trend-xray, trend-nuker, trend-speed, trend-fly (mêmes familles
+  que leurs équivalents sur tout le temps de jeu, poids plus élevés ; la répétition sur plusieurs jours ajoute le signal de récidive).
+  Les opérateurs sont ignorés. Sans historique, pas de verdict : la première analyse enregistre seulement une référence.
+  Limites : seuils estimés à calibrer sur votre serveur ; un indice tiré des statistiques n’est jamais une preuve.
 - Journal et récidive : chaque indicateur en direct (vol, portée, angle, auto-clic, vitesse constante,
   vitesse supérieure aux autres) est aussi écrit dans journal.log du dossier anti-cheat du serveur (sur Ubuntu,
   30 jours, 3000 entrées max, lignes invalides ignorées). L’onglet « Indicateurs avancés » affiche ce

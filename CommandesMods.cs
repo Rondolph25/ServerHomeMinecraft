@@ -1380,8 +1380,44 @@ namespace ProjetInfo
 
         internal static Tuple<string, string> GetDetectedRuntime(string directory)
         {
+            Tuple<string, string> legacy = DetectLegacyForge(directory);
+            if (legacy != null) return legacy;
             RuntimeInfo runtime = DetectRuntime(directory);
             return Tuple.Create(runtime.Loader, runtime.MinecraftVersion);
+        }
+
+        // Forge 1.6.4 à 1.12.2 (FML) n'utilise pas ModLauncher : le chargeur et la version se lisent dans les journaux du dernier démarrage.
+        internal static Tuple<string, string> ParseLegacyForgeLog(string log)
+        {
+            var starts = System.Text.RegularExpressions.Regex.Matches(log, @"(?im)^.*?\bStarting minecraft server version\s+(?<version>\d+\.\d+(?:\.\d+)?)\s*$");
+            string version = starts.Count > 0 ? starts[starts.Count - 1].Groups["version"].Value : null;
+            if (version == null)
+            {
+                var banner = System.Text.RegularExpressions.Regex.Match(log, @"(?im)^.*?\bForge Mod Loader version\s+\S+\s+for Minecraft\s+(?<version>\d+\.\d+(?:\.\d+)?)\b");
+                if (banner.Success) version = banner.Groups["version"].Value;
+            }
+            Version parsed;
+            if (version == null || !Version.TryParse(version, out parsed) || parsed >= new Version(1, 13)) return null;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(log, @"\b(?:MinecraftForge v|Forge Mod Loader|cpw\.mods\.fml|net\.minecraftforge\.fml)")) return null;
+            return Tuple.Create("forge", version);
+        }
+
+        private static Tuple<string, string> DetectLegacyForge(string directory)
+        {
+            string root = directory.TrimEnd('/');
+            using (var sftp = new SftpClient(Connection()))
+            {
+                sftp.OperationTimeout = TimeSpan.FromSeconds(20);
+                sftp.Connect();
+                string logPath = root + "/logs/latest.log";
+                if (!sftp.Exists(logPath)) return null;
+                string text = Encoding.UTF8.GetString(ReadFile(sftp, logPath, 10 * 1024 * 1024));
+                // Forge 1.7.10 n'écrit l'identification de FML que dans fml-server-latest.log.
+                string fmlPath = root + "/logs/fml-server-latest.log";
+                if (sftp.Exists(fmlPath) && sftp.GetAttributes(fmlPath).Size <= 10 * 1024 * 1024)
+                    text += "\n" + Encoding.UTF8.GetString(ReadFile(sftp, fmlPath, 10 * 1024 * 1024));
+                return ParseLegacyForgeLog(text);
+            }
         }
 
         internal static async Task<int> CountPublishedVersionsAsync(string extension, string loader, string minecraft)
