@@ -140,7 +140,7 @@ dotnet build ServerHomeMobile -f net11.0-android -c Release
 
 ## 📋 Prérequis
 
-ServerHome est fourni sous forme d'un fichier `ServerHome.exe` : rien à compiler ni à installer côté Windows.
+ServerHome est fourni sous forme d'un fichier `ServerHome.exe` : rien à compiler ni à installer côté Windows. **[Télécharger la version exécutable (zip)](Download/server_home_minecraft_alpha.zip)**, puis extraire le dossier où vous voulez.
 
 ### 🖥️ Matériel nécessaire
 
