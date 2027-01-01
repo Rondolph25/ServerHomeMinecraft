@@ -236,6 +236,14 @@ namespace ProjetInfo
             };
             advancedPage.Controls.Add(profilesButton);
             ProfileSession.Restrict(profilesButton, ProfilePermission.ManageProfiles);
+            var restrictedButton = new Button { Text = AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints"), Location = new Point(24, 462), Size = new Size(180, 32) };
+            restrictedButton.Click += (sender, e) =>
+            {
+                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
+                using (var dialog = new RestrictedAccountsDialog()) dialog.ShowDialog(this);
+            };
+            advancedPage.Controls.Add(restrictedButton);
+            ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
             ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);

@@ -22,6 +22,20 @@
     <EmbeddedResource Include="$(MSBuildProjectDirectory)\CpuAffinity.sh">
       <LogicalName>ServerHome.CpuAffinity.sh</LogicalName>
     </EmbeddedResource>
+    <Compile Remove="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedCtl.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedCtl.sh">
+      <LogicalName>ServerHome.RestrictedCtl.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedShell.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedShell.sh">
+      <LogicalName>ServerHome.RestrictedShell.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedSetup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedSetup.sh">
+      <LogicalName>ServerHome.RestrictedSetup.sh</LogicalName>
+    </EmbeddedResource>
     <Compile Remove="$(MSBuildProjectDirectory)\SshHub.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\SshHub.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\LocalHosting.cs" />

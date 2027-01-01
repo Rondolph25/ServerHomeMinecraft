@@ -197,6 +197,13 @@
     <Compile Include="CrashAnalyzer.cs" />
     <Compile Include="InventoryEditor.cs" />
     <Compile Include="ServerProfiles.cs" />
+    <Compile Include="RestrictedAccess.cs" />
+    <Compile Include="RestrictedConsoleForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="RestrictedAccountsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="ProfilesDialog.cs">
       <SubType>Form</SubType>
     </Compile>

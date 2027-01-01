@@ -84,6 +84,12 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - **Modérateur** : console, démarrer/arrêter/redémarrer, joueurs, kick/ban, inventaires. **Administrateur** : tout le reste (paramètres et RAM, installations, mods, sauvegardes, téléchargement du monde, création/suppression de serveurs, alertes, profils). Toujours au moins un administrateur.
 - **Limite** : les profils sont appliqués **dans ServerHome seulement** ; quiconque connaît le mot de passe SSH peut les contourner avec un autre client SSH (et l'application Android ne les applique pas encore). Mot de passe administrateur perdu : supprimer `profiles.json` en SSH. Non utilisés en mode local.
 
+### 🔒 Comptes Linux restreints (vraie isolation)
+- Page **Avancé → Comptes Linux restreints** (administrateurs) : crée un vrai compte Linux (`useradd`) qui ne peut **que** lire la console, envoyer des commandes console et démarrer/arrêter vos serveurs. Le mot de passe SSH de votre compte sert à `sudo` une seule fois par opération et n'est jamais enregistré ; les fichiers temporaires (dont le mot de passe du nouveau compte) sont supprimés aussitôt.
+- Sur l'écran de connexion, ce compte ouvre une **console réduite** (liste des serveurs, démarrer, arrêter, console, commande). Il n'a ni shell, ni SFTP/scp, ni accès aux fichiers, sauvegardes, mondes ou paramètres : son shell de connexion n'accepte que `serverhome-ctl <commande> <arguments en hexadécimal>`, relayé par `sudo` vers un script root (`/usr/local/lib/serverhome/ctl-<utilisateur>`) qui ne fait que piloter `tmux`.
+- Les redirections de ports, X11 et l'agent SSH sont interdits pour ce compte **si** `/etc/ssh/sshd_config.d` est actif (Ubuntu récent) ; sinon ServerHome le signale.
+- **Limites** : un modérateur peut lancer n'importe quelle commande console Minecraft (y compris `op`, `stop`). Les scripts sont vérifiés en syntaxe et dans un faux environnement (Git Bash) mais **pas encore sur un vrai Ubuntu**. Non disponible en mode local ni dans l'application Android.
+
 ### 📱 Application Android (télécommande)
 Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
@@ -132,7 +138,7 @@ ServerHomeMinecraft/
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, global)
+├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
 ```

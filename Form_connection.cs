@@ -598,6 +598,13 @@ namespace ProjetInfo
                     return;
                 }
 
+                // Un compte restreint ne peut pas ouvrir de shell : il a sa propre console réduite.
+                if (await Task.Run(() => RestrictedAccess.DetectRestricted()))
+                {
+                    OpenRestrictedConsole();
+                    return;
+                }
+
                 manualDisconnectRequested = false;
                 reconnectAttempts = 0;
                 sshArguments = BuildSshArguments(File.Exists(GetSshPrivateKeyPath()));
@@ -619,6 +626,22 @@ namespace ProjetInfo
                     languageSelector.Enabled = !connectionStarted;
                 }
             }
+        }
+
+        private void OpenRestrictedConsole()
+        {
+            var console = new RestrictedConsoleForm();
+            console.FormClosed += (sender, e) =>
+            {
+                SshHub.CloseAll();
+                MotDePasseGlobal = null;
+                if (IsDisposed) return;
+                lbl_connection_statut.Text = string.Empty;
+                languageSelector.Enabled = true;
+                Show();
+            };
+            Hide();
+            console.Show();
         }
 
         public static async Task<bool> DisconnectRemoteSessionAsync()
