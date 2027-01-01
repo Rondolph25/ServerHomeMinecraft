@@ -575,6 +575,7 @@ namespace ProjetInfo
                 string cheats = s.Cheats.Count > 0 ? " (" + string.Join(", ", s.Cheats) + ")" : "";
                 notice = s.TierLabel + " : " + s.Name + cheats + " " + DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
                 Form_connection.LogToFile("Anti-cheat: " + notice);
+                AlertCenter.Notify(Endpoint.Directory.TrimEnd('/').Substring(Endpoint.Directory.TrimEnd('/').LastIndexOf('/') + 1), "cheat", "warning", notice, s.Name);
             }
             if (now - lastRegisterFlush < TimeSpan.FromMinutes(2)) return;
             lastRegisterFlush = now;

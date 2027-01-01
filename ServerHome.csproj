@@ -177,6 +177,10 @@
     <Compile Include="AntiCheatProfiles.cs" />
     <Compile Include="AntiCheatRegister.cs" />
     <Compile Include="AntiCheatStore.cs" />
+    <Compile Include="AlertCenter.cs" />
+    <Compile Include="AlertsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="AntiCheatTrend.cs" />
     <Compile Include="AntiCheatUniversal.cs" />
     <Compile Include="AppLanguage.cs" />
@@ -184,6 +188,10 @@
     <Compile Include="AsianPlayerTranslations.cs" />
     <Compile Include="AsianScheduleTranslations.cs" />
     <Compile Include="AutomaticRestart.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="CrashAnalyzer.cs" />
+    <Compile Include="CrashDiagnosticsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="CommonTranslations.cs" />

@@ -44,6 +44,9 @@ namespace ProjetInfo
         private bool playerHistoryInProgress;
         private DateTime nextPlayerHistoryUtc;
         private AntiCheatMonitor antiCheat;
+        private AlertWatcher alertWatcher;
+        private string lastServerState;
+        private DateTime lastUserActionUtc = DateTime.MinValue;
 
         private sealed class CpuCoreControls
         {
@@ -196,6 +199,33 @@ namespace ProjetInfo
                 }
             };
             advancedPage.Controls.Add(folia);
+            var alerts = new Button { Text = AppLanguage.Text("Alerts (webhook)", "Alertes (webhook)"), Location = new Point(24, 330), Size = new Size(180, 32) };
+            alerts.Click += (sender, e) =>
+            {
+                try
+                {
+                    using (var dialog = new AlertsDialog()) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open alerts: ", "Impossible d’ouvrir les alertes : ") + ex.Message, AppLanguage.Text("Alerts", "Alertes"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            advancedPage.Controls.Add(alerts);
+            var crashDiagnosis = new Button { Text = AppLanguage.Text("Crash diagnosis", "Diagnostic des plantages"), Location = new Point(24, 374), Size = new Size(180, 32) };
+            crashDiagnosis.Click += (sender, e) =>
+            {
+                string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                try
+                {
+                    using (var dialog = new CrashDiagnosticsDialog(directory, lastServerState == "STOPPED")) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open the crash diagnosis: ", "Impossible d’ouvrir le diagnostic : ") + ex.Message, AppLanguage.Text("Crash diagnosis", "Diagnostic des plantages"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            advancedPage.Controls.Add(crashDiagnosis);
             advancedPage.Controls.Add(pluginAvailabilityLabel);
             advancedPage.Controls.Add(title);
             advancedPage.Controls.Add(back);
@@ -590,6 +620,7 @@ namespace ProjetInfo
                 else if (!IsDisposed && Visible)
                 {
                     DisplaySystemMetrics(metrics);
+                    if (alertWatcher != null) alertWatcher.OnMemory(metrics.MemoryUsedKiB, metrics.MemoryTotalKiB);
                     lbl_monitor_status.Text = AppLanguage.Text("Updated ", "Mis à jour à ") + DateTime.Now.ToString("HH:mm:ss");
                 }
             }
@@ -616,6 +647,7 @@ namespace ProjetInfo
                     DisplayServerStatus(state);
                     terminal_linux.UpdateServerState(state);
                     serverStatusErrorLogged = false;
+                    HandleAlertState(state);
                 }
             }
             catch (Exception ex)
@@ -634,6 +666,29 @@ namespace ProjetInfo
                 nextServerStatusRefreshUtc = DateTime.UtcNow.AddSeconds(3);
                 serverStatusPollInProgress = false;
             }
+        }
+
+        // Alertes : démarrage, arrêt normal ou plantage (avec diagnostic). Lecture des fichiers en arrière-plan.
+        private void HandleAlertState(string state)
+        {
+            lastServerState = state;
+            if (alertWatcher == null) alertWatcher = new AlertWatcher(Nom);
+            var transition = alertWatcher.OnState(state);
+            if (transition == AlertWatcher.Transition.Started) { alertWatcher.Started(); return; }
+            if (transition != AlertWatcher.Transition.Stopped) return;
+            bool userAction = serverActionInProgress || DateTime.UtcNow - lastUserActionUtc < TimeSpan.FromSeconds(90);
+            string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+            var watcher = alertWatcher;
+            Task.Run(() =>
+            {
+                try
+                {
+                    Tuple<CrashAnalyzer.StopKind, CrashDiagnosis> result;
+                    using (var lease = SshHub.Sftp(30)) result = CrashAnalyzer.ClassifyStop(lease.Client, directory, DateTime.UtcNow);
+                    watcher.Stopped(result.Item1, result.Item2, userAction);
+                }
+                catch (Exception ex) { Form_connection.LogToFile("Could not classify the server stop: " + ex.Message); }
+            });
         }
 
         private void DisplayServerStatus(string state)
@@ -956,7 +1011,7 @@ namespace ProjetInfo
             {
                 if (!IsDisposed && Visible) MessageBox.Show(this, ex.Message + AppLanguage.Text("\n\nIf the connection failed after a command was sent, check the console before retrying.", "\n\nSi la connexion a échoué après l’envoi d’une commande, vérifiez la console avant de réessayer."), AppLanguage.Text("Server control", "Contrôle du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            finally { serverActionInProgress = false; nextServerStatusRefreshUtc = DateTime.MinValue; }
+            finally { serverActionInProgress = false; lastUserActionUtc = DateTime.UtcNow; nextServerStatusRefreshUtc = DateTime.MinValue; }
         }
 
         private void Btn_server_settings_Click(object sender, EventArgs e)

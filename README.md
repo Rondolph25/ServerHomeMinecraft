@@ -67,6 +67,15 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 ### 💾 Sauvegardes
 - Sauvegardes **manuelles ou automatiques** (toutes les X heures, au choix), stockées dans le dossier `ServerHome data` d'Ubuntu.
 
+### 🔔 Alertes (webhook)
+- Page **Avancé → Alertes (webhook)** : ServerHome envoie un message sur un **webhook Discord** (format détecté automatiquement) ou sur toute adresse acceptant un POST JSON `{server, level, type, message, time}` (pour un futur bot).
+- Événements : serveur démarré, arrêté, **planté (avec diagnostic)**, mémoire de la machine élevée, suspect de l'anti-triche. Délai de répit anti-spam, bouton de test.
+- L'adresse est enregistrée **chiffrée** (compte Windows). Les alertes ne partent **que lorsque ServerHome est ouvert** et connecté au serveur.
+
+### 🩺 Diagnostic des plantages
+- Page **Avancé → Diagnostic des plantages** : lit `crash-reports/` et `logs/latest.log` (Forge, NeoForge, Fabric, Paper, Vanilla) et explique la cause probable : mémoire, mauvaise version de Java, port occupé, EULA, dépendance manquante, Mixin, monde corrompu, serveur figé, mod incompatible…
+- Propose, **après confirmation et serveur arrêté**, de désactiver un mod suspect (`.jar` → `.jar.disabled`, réversible). Le lien mod → fichier se fait par **nom de fichier** : c'est une piste, pas une certitude.
+
 ### 📱 Application Android (télécommande)
 Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
