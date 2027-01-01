@@ -60,7 +60,7 @@ $serverWindows = Static 'HostMode' 'ToWindows' @($serverRemote)
 $root = Split-Path $PSScriptRoot
 Step 'Sources : aucun texte mal encodé (mojibake)' {
 	$bad = @()
-	foreach ($file in Get-ChildItem $root -Filter *.cs -File) {
+	foreach ($file in Get-ChildItem (Join-Path $root 'Source') -Filter *.cs -File -Recurse) {
 		$text = [IO.File]::ReadAllText($file.FullName)
 		if ($text -match ([string][char]0x00C3 + '[\u00A0-\u00BF]') -or $text.Contains([string][char]0xFFFD)) { $bad += $file.Name }
 	}
@@ -70,7 +70,7 @@ Step 'Scripts Ubuntu : syntaxe bash valide' {
 	$bash = 'C:\Program Files\Git\bin\bash.exe'
 	if (-not (Test-Path $bash)) { $notes.Add('bash introuvable : syntaxe des scripts .sh non vérifiée'); return }
 	$errors = @()
-	foreach ($file in @(Get-ChildItem $root -Filter *.sh -File) + @(Get-ChildItem (Join-Path $root 'Scripts'), (Join-Path $root 'Scriptsh') -Filter *.sh -File)) {
+	foreach ($file in @(Get-ChildItem (Join-Path $root 'Scripts'), (Join-Path $root 'Scriptsh') -Filter *.sh -File)) {
 		$text = [IO.File]::ReadAllText($file.FullName) -replace "`r`n", "`n"
 		$copy = Join-Path $fixture ($file.Name + '.lf'); [IO.File]::WriteAllText($copy, $text, (New-Object Text.UTF8Encoding($false)))
 		$out = & $bash -n ($copy -replace '\\', '/') 2>&1

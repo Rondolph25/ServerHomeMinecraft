@@ -162,10 +162,16 @@ dotnet build ServerHomeMobile -f net11.0-android -c Release
 
 ```
 ServerHomeMinecraft/
-├── *.cs                    Code de l'application (fenêtres, SSH, modpacks, anti-triche…)
-├── *.sh                    Scripts embarqués exécutés sur Ubuntu (Folia, sauvegardes, cœurs CPU…)
+├── Source/                 Code C# de l'application
+│   ├── Forms/              Fenêtres principales (connexion, accueil, choix de version, terminal…)
+│   ├── Features/           Fonctions et boîtes de dialogue (sauvegardes, alertes, modpacks, inventaire…)
+│   ├── AntiCheat/          Anti-triche
+│   ├── Local/              Hébergement local Windows
+│   ├── Restricted/         Comptes Linux restreints
+│   └── Translations/       Langues de l'interface
+├── Scripts/                Scripts embarqués exécutés sur Ubuntu (Folia, sauvegardes, cœurs CPU…)
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
-├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
+├── Scriptsh/               Fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
 ├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, accès public, restauration, tâches planifiées, outils, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées

@@ -159,157 +159,157 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="AdditionalTranslations.cs" />
-    <Compile Include="AdminStorage.cs" />
-    <Compile Include="AdvancedPropertiesEditor.cs" />
-    <Compile Include="AlertCenter.cs" />
-    <Compile Include="AlertsDialog.cs">
+    <Compile Include="Source\Translations\AdditionalTranslations.cs" />
+    <Compile Include="Source\Features\AdminStorage.cs" />
+    <Compile Include="Source\Features\AdvancedPropertiesEditor.cs" />
+    <Compile Include="Source\Features\AlertCenter.cs" />
+    <Compile Include="Source\Features\AlertsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="AntiCheat.cs" />
-    <Compile Include="AntiCheatAdvanced.cs" />
-    <Compile Include="AntiCheatAnalysis.cs" />
-    <Compile Include="AntiCheatBaseline.cs" />
-    <Compile Include="AntiCheatDossier.cs" />
-    <Compile Include="AntiCheatExternal.cs" />
-    <Compile Include="AntiCheatForensics.cs" />
-    <Compile Include="AntiCheatFusion.cs" />
-    <Compile Include="AntiCheatInstallation.cs" />
-    <Compile Include="AntiCheatInventory.cs" />
-    <Compile Include="AntiCheatJournal.cs" />
-    <Compile Include="AntiCheatNbt.cs" />
-    <Compile Include="AntiCheatProfiles.cs" />
-    <Compile Include="AntiCheatRegister.cs" />
-    <Compile Include="AntiCheatStore.cs" />
-    <Compile Include="AntiCheatTrend.cs" />
-    <Compile Include="AntiCheatUniversal.cs" />
-    <Compile Include="AppLanguage.cs" />
-    <Compile Include="AsianConsoleTranslations.cs" />
-    <Compile Include="AsianPlayerTranslations.cs" />
-    <Compile Include="AsianScheduleTranslations.cs" />
-    <Compile Include="AutomaticRestart.cs">
+    <Compile Include="Source\AntiCheat\AntiCheat.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatAdvanced.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatAnalysis.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatBaseline.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatDossier.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatExternal.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatForensics.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatFusion.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatInstallation.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatInventory.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatJournal.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatNbt.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatProfiles.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatRegister.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatStore.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatTrend.cs" />
+    <Compile Include="Source\AntiCheat\AntiCheatUniversal.cs" />
+    <Compile Include="Source\Translations\AppLanguage.cs" />
+    <Compile Include="Source\Translations\AsianConsoleTranslations.cs" />
+    <Compile Include="Source\Translations\AsianPlayerTranslations.cs" />
+    <Compile Include="Source\Translations\AsianScheduleTranslations.cs" />
+    <Compile Include="Source\Features\AutomaticRestart.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="BackupRestore.cs" />
-    <Compile Include="BedrockCrossplay.cs" />
-    <Compile Include="BedrockDialog.cs">
+    <Compile Include="Source\Features\BackupRestore.cs" />
+    <Compile Include="Source\Features\BedrockCrossplay.cs" />
+    <Compile Include="Source\Features\BedrockDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="CommonTranslations.cs" />
-    <Compile Include="ConfigEditor.cs" />
-    <Compile Include="CpuAffinity.cs">
+    <Compile Include="Source\Translations\CommonTranslations.cs" />
+    <Compile Include="Source\Features\ConfigEditor.cs" />
+    <Compile Include="Source\Features\CpuAffinity.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="CrashAnalyzer.cs" />
-    <Compile Include="CrashDiagnosticsDialog.cs">
+    <Compile Include="Source\Features\CrashAnalyzer.cs" />
+    <Compile Include="Source\Features\CrashDiagnosticsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="EmbeddedServerFiles.cs" />
-    <Compile Include="EuropeanTranslations.cs" />
-    <Compile Include="FoliaSetup.cs" />
-    <Compile Include="Form1.cs">
+    <Compile Include="Source\Features\EmbeddedServerFiles.cs" />
+    <Compile Include="Source\Translations\EuropeanTranslations.cs" />
+    <Compile Include="Source\Features\FoliaSetup.cs" />
+    <Compile Include="Source\Forms\Form1.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form1.Designer.cs">
+    <Compile Include="Source\Forms\Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
-    <Compile Include="Form_choix_versions.ExtraFolder.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.ExtraFolder.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_choix_versions.Local.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.Local.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_Terminal_Linux.cs">
+    <Compile Include="Source\Forms\Form_Terminal_Linux.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_Terminal_Linux.Designer.cs">
+    <Compile Include="Source\Forms\Form_Terminal_Linux.Designer.cs">
       <DependentUpon>Form_Terminal_Linux.cs</DependentUpon>
     </Compile>
-    <Compile Include="Form_choix_versions.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_choix_versions.TransfertModpack.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.TransfertModpack.cs">
       <DependentUpon>Form_choix_versions.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_choix_versions.ApiModpack.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.ApiModpack.cs">
       <DependentUpon>Form_choix_versions.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_choix_versions.Designer.cs">
+    <Compile Include="Source\Forms\Form_choix_versions.Designer.cs">
       <DependentUpon>Form_choix_versions.cs</DependentUpon>
     </Compile>
-    <Compile Include="Form_connection.cs">
+    <Compile Include="Source\Forms\Form_connection.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form_connection.Designer.cs">
+    <Compile Include="Source\Forms\Form_connection.Designer.cs">
       <DependentUpon>Form_connection.cs</DependentUpon>
     </Compile>
-    <Compile Include="GermanTranslations.cs" />
-    <Compile Include="HostLayer.cs" />
-    <Compile Include="InfoListView.cs" />
-    <Compile Include="InventoryEditor.cs" />
-    <Compile Include="InventoryView.cs" />
-    <Compile Include="ItemIconFetcher.cs" />
-    <Compile Include="LocalHosting.cs" />
-    <Compile Include="LocalModpack.cs">
+    <Compile Include="Source\Translations\GermanTranslations.cs" />
+    <Compile Include="Source\Local\HostLayer.cs" />
+    <Compile Include="Source\Features\InfoListView.cs" />
+    <Compile Include="Source\Features\InventoryEditor.cs" />
+    <Compile Include="Source\Features\InventoryView.cs" />
+    <Compile Include="Source\Features\ItemIconFetcher.cs" />
+    <Compile Include="Source\Local\LocalHosting.cs" />
+    <Compile Include="Source\Local\LocalModpack.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="LocalScripts.cs" />
-    <Compile Include="LocalServerSession.cs" />
-    <Compile Include="LocalShell.cs" />
-    <Compile Include="LocalWindows.cs">
+    <Compile Include="Source\Local\LocalScripts.cs" />
+    <Compile Include="Source\Local\LocalServerSession.cs" />
+    <Compile Include="Source\Local\LocalShell.cs" />
+    <Compile Include="Source\Local\LocalWindows.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ModerationHistoryDialog.cs">
+    <Compile Include="Source\Features\ModerationHistoryDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="page_accueil.cs">
+    <Compile Include="Source\Forms\page_accueil.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="page_accueil.Designer.cs">
+    <Compile Include="Source\Forms\page_accueil.Designer.cs">
       <DependentUpon>page_accueil.cs</DependentUpon>
     </Compile>
-    <Compile Include="PerformanceHistory.cs" />
-    <Compile Include="PlayerDataReader.cs" />
-    <Compile Include="PlayerHistory.cs" />
-    <Compile Include="PlayerInformation.cs" />
-    <Compile Include="PluginServerBackup.cs" />
-    <Compile Include="CommandesMods.cs" />
-    <Compile Include="ProfilesDialog.cs">
+    <Compile Include="Source\Features\PerformanceHistory.cs" />
+    <Compile Include="Source\Features\PlayerDataReader.cs" />
+    <Compile Include="Source\Features\PlayerHistory.cs" />
+    <Compile Include="Source\Features\PlayerInformation.cs" />
+    <Compile Include="Source\Features\PluginServerBackup.cs" />
+    <Compile Include="Source\Features\CommandesMods.cs" />
+    <Compile Include="Source\Features\ProfilesDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Program.cs" />
+    <Compile Include="Source\Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="PublicAccess.cs" />
-    <Compile Include="PublicAccessDialog.cs">
+    <Compile Include="Source\Features\PublicAccess.cs" />
+    <Compile Include="Source\Features\PublicAccessDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="RemoteServerSession.cs" />
-    <Compile Include="RestrictedAccess.cs" />
-    <Compile Include="RestrictedAccountsDialog.cs">
+    <Compile Include="Source\Features\RemoteServerSession.cs" />
+    <Compile Include="Source\Restricted\RestrictedAccess.cs" />
+    <Compile Include="Source\Restricted\RestrictedAccountsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="RestrictedConsoleForm.cs">
+    <Compile Include="Source\Restricted\RestrictedConsoleForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="RomanceTranslations.cs" />
-    <Compile Include="ScheduledTasks.cs" />
-    <Compile Include="selection.cs">
+    <Compile Include="Source\Translations\RomanceTranslations.cs" />
+    <Compile Include="Source\Features\ScheduledTasks.cs" />
+    <Compile Include="Source\Forms\selection.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="selection.Designer.cs">
+    <Compile Include="Source\Forms\selection.Designer.cs">
       <DependentUpon>selection.cs</DependentUpon>
     </Compile>
-    <Compile Include="ServerBackup.cs">
+    <Compile Include="Source\Features\ServerBackup.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ServerProfiles.cs" />
-    <Compile Include="ServerRegistry.cs" />
-    <Compile Include="SetupExtensionsDialog.cs" />
-    <Compile Include="SpanishTranslations.cs" />
-    <Compile Include="SshHub.cs" />
-    <Compile Include="VanillaPaperConversion.cs" />
+    <Compile Include="Source\Features\ServerProfiles.cs" />
+    <Compile Include="Source\Features\ServerRegistry.cs" />
+    <Compile Include="Source\Features\SetupExtensionsDialog.cs" />
+    <Compile Include="Source\Translations\SpanishTranslations.cs" />
+    <Compile Include="Source\Features\SshHub.cs" />
+    <Compile Include="Source\Features\VanillaPaperConversion.cs" />
     <Content Include="AntiCheat.txt" />
     <Content Include="AntiCheatCollectors\common\src\test\java\org\serverhome\telemetry\CollectorAdvancedTest.java" />
     <Content Include="AntiCheatCollectors\fabric\src\minecraft1201\java\org\serverhome\telemetry\fabric\DamageEvents.java" />
@@ -331,19 +331,19 @@
     <Content Include="Scriptsh\user_jvm_args.txt" />
     <Content Include="ServerHome3.ico" />
     <Content Include="test4.ico" />
-    <EmbeddedResource Include="Form1.resx">
+    <EmbeddedResource Include="Source\Forms\Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form_choix_versions.resx">
+    <EmbeddedResource Include="Source\Forms\Form_choix_versions.resx">
       <DependentUpon>Form_choix_versions.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form_connection.resx">
+    <EmbeddedResource Include="Source\Forms\Form_connection.resx">
       <DependentUpon>Form_connection.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form_Terminal_Linux.resx">
+    <EmbeddedResource Include="Source\Forms\Form_Terminal_Linux.resx">
       <DependentUpon>Form_Terminal_Linux.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="page_accueil.resx">
+    <EmbeddedResource Include="Source\Forms\page_accueil.resx">
       <DependentUpon>page_accueil.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
@@ -356,7 +356,7 @@
       <DependentUpon>Resources.resx</DependentUpon>
       <DesignTime>True</DesignTime>
     </Compile>
-    <EmbeddedResource Include="selection.resx">
+    <EmbeddedResource Include="Source\Forms\selection.resx">
       <DependentUpon>selection.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="AntiCheatCollectors\forge1201\build.gradle" />
@@ -375,10 +375,10 @@
     <None Include="AntiCheatCollectors\neoforge\src\nf206\resources\serverhome-collector.properties" />
     <None Include="AntiCheatCollectors\settings-neoforge-ng.gradle" />
     <None Include="app.manifest" />
-    <None Include="BackupRestore.sh" />
-    <None Include="CpuAffinity.sh" />
+    <None Include="Scripts\BackupRestore.sh" />
+    <None Include="Scripts\CpuAffinity.sh" />
     <None Include="Directory.Build.targets" />
-    <None Include="FoliaSetup.sh" />
+    <None Include="Scripts\FoliaSetup.sh" />
     <None Include="packages.config" />
     <None Include="packages.config.xsd">
       <SubType>Designer</SubType>
@@ -395,18 +395,18 @@
     <Content Include="Scriptsh\setup.sh">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <EmbeddedResource Include="ScheduledRestart.sh">
+    <EmbeddedResource Include="Scripts\ScheduledRestart.sh">
       <LogicalName>ServerHome.ScheduledRestart.sh</LogicalName>
     </EmbeddedResource>
     <None Include="README.md" />
-    <None Include="RestrictedCtl.sh" />
-    <None Include="RestrictedSetup.sh" />
-    <None Include="RestrictedShell.sh" />
-    <None Include="ScheduledTasks.sh" />
+    <None Include="Scripts\RestrictedCtl.sh" />
+    <None Include="Scripts\RestrictedSetup.sh" />
+    <None Include="Scripts\RestrictedShell.sh" />
+    <None Include="Scripts\ScheduledTasks.sh" />
     <None Include="Scriptsh\server.properties">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Include="ServerBackup.sh" />
+    <None Include="Scripts\ServerBackup.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />

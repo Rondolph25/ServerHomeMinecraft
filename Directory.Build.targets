@@ -1,68 +1,68 @@
 <Project>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'ServerHome'">
-    <Compile Remove="$(MSBuildProjectDirectory)\AntiCheat.cs;$(MSBuildProjectDirectory)\AntiCheatInstallation.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\AntiCheat.cs;$(MSBuildProjectDirectory)\AntiCheatInstallation.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\ModerationHistoryDialog.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\ModerationHistoryDialog.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\InventoryView.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\InventoryView.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\ItemIconFetcher.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\ItemIconFetcher.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\InfoListView.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\InfoListView.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\ServerBackup.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\ServerBackup.cs" />
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\ServerBackup.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\ServerBackup.sh">
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\AntiCheat\AntiCheat.cs;$(MSBuildProjectDirectory)\Source\AntiCheat\AntiCheatInstallation.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\AntiCheat\AntiCheat.cs;$(MSBuildProjectDirectory)\Source\AntiCheat\AntiCheatInstallation.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\ModerationHistoryDialog.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\ModerationHistoryDialog.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\InventoryView.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\InventoryView.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\ItemIconFetcher.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\ItemIconFetcher.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\InfoListView.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\InfoListView.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\ServerBackup.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\ServerBackup.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\ServerBackup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\ServerBackup.sh">
       <LogicalName>ServerHome.ServerBackup.sh</LogicalName>
     </EmbeddedResource>
-    <Compile Remove="$(MSBuildProjectDirectory)\BackupRestore.cs;$(MSBuildProjectDirectory)\ConfigEditor.cs;$(MSBuildProjectDirectory)\PerformanceHistory.cs;$(MSBuildProjectDirectory)\ScheduledTasks.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\BackupRestore.cs;$(MSBuildProjectDirectory)\ConfigEditor.cs;$(MSBuildProjectDirectory)\PerformanceHistory.cs;$(MSBuildProjectDirectory)\ScheduledTasks.cs" />
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\BackupRestore.sh;$(MSBuildProjectDirectory)\ScheduledTasks.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\BackupRestore.sh">
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\BackupRestore.cs;$(MSBuildProjectDirectory)\Source\Features\ConfigEditor.cs;$(MSBuildProjectDirectory)\Source\Features\PerformanceHistory.cs;$(MSBuildProjectDirectory)\Source\Features\ScheduledTasks.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\BackupRestore.cs;$(MSBuildProjectDirectory)\Source\Features\ConfigEditor.cs;$(MSBuildProjectDirectory)\Source\Features\PerformanceHistory.cs;$(MSBuildProjectDirectory)\Source\Features\ScheduledTasks.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\BackupRestore.sh;$(MSBuildProjectDirectory)\Scripts\ScheduledTasks.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\BackupRestore.sh">
       <LogicalName>ServerHome.BackupRestore.sh</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\ScheduledTasks.sh">
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\ScheduledTasks.sh">
       <LogicalName>ServerHome.ScheduledTasks.sh</LogicalName>
     </EmbeddedResource>
-    <Compile Remove="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\CpuAffinity.cs" />
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\CpuAffinity.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\CpuAffinity.sh">
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\CpuAffinity.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\CpuAffinity.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\CpuAffinity.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\CpuAffinity.sh">
       <LogicalName>ServerHome.CpuAffinity.sh</LogicalName>
     </EmbeddedResource>
-    <Compile Remove="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\BedrockDialog.cs;$(MSBuildProjectDirectory)\PublicAccess.cs;$(MSBuildProjectDirectory)\PublicAccessDialog.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\BedrockDialog.cs;$(MSBuildProjectDirectory)\PublicAccess.cs;$(MSBuildProjectDirectory)\PublicAccessDialog.cs" />
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedCtl.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedCtl.sh">
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Restricted\RestrictedAccess.cs;$(MSBuildProjectDirectory)\Source\Restricted\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\Source\Restricted\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\Source\Features\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\Source\Features\BedrockDialog.cs;$(MSBuildProjectDirectory)\Source\Features\PublicAccess.cs;$(MSBuildProjectDirectory)\Source\Features\PublicAccessDialog.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Restricted\RestrictedAccess.cs;$(MSBuildProjectDirectory)\Source\Restricted\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\Source\Restricted\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\Source\Features\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\Source\Features\BedrockDialog.cs;$(MSBuildProjectDirectory)\Source\Features\PublicAccess.cs;$(MSBuildProjectDirectory)\Source\Features\PublicAccessDialog.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\RestrictedCtl.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\RestrictedCtl.sh">
       <LogicalName>ServerHome.RestrictedCtl.sh</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedShell.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedShell.sh">
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\RestrictedShell.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\RestrictedShell.sh">
       <LogicalName>ServerHome.RestrictedShell.sh</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedSetup.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedSetup.sh">
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\RestrictedSetup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\RestrictedSetup.sh">
       <LogicalName>ServerHome.RestrictedSetup.sh</LogicalName>
     </EmbeddedResource>
-    <Compile Remove="$(MSBuildProjectDirectory)\SshHub.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\SshHub.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\LocalHosting.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\LocalHosting.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\HostLayer.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\HostLayer.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\LocalShell.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\LocalShell.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\LocalServerSession.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\LocalServerSession.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\LocalScripts.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\LocalScripts.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\Form_choix_versions.Local.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\Form_choix_versions.Local.cs" />
-    <Compile Remove="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
-    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\FoliaSetup.sh" />
-    <EmbeddedResource Include="$(MSBuildProjectDirectory)\FoliaSetup.sh">
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\SshHub.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\SshHub.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Local\LocalHosting.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Local\LocalHosting.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Local\HostLayer.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Local\HostLayer.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Local\LocalShell.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Local\LocalShell.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Local\LocalServerSession.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Local\LocalServerSession.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Local\LocalScripts.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Local\LocalScripts.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.Local.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.Local.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\FoliaSetup.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Features\FoliaSetup.cs" />
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\FoliaSetup.sh" />
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\FoliaSetup.sh">
       <LogicalName>ServerHome.FoliaSetup.sh</LogicalName>
     </EmbeddedResource>
     <Content Include="$(MSBuildProjectDirectory)\ItemIcons\**\*.png">
@@ -77,8 +77,8 @@
       <Link>AntiCheat.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-	<Compile Remove="$(MSBuildProjectDirectory)\CommonTranslations.cs;$(MSBuildProjectDirectory)\SpanishTranslations.cs;$(MSBuildProjectDirectory)\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\GermanTranslations.cs;$(MSBuildProjectDirectory)\RomanceTranslations.cs;$(MSBuildProjectDirectory)\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\AsianScheduleTranslations.cs" />
-	<Compile Include="$(MSBuildProjectDirectory)\CommonTranslations.cs;$(MSBuildProjectDirectory)\SpanishTranslations.cs;$(MSBuildProjectDirectory)\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\GermanTranslations.cs;$(MSBuildProjectDirectory)\RomanceTranslations.cs;$(MSBuildProjectDirectory)\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\AsianScheduleTranslations.cs" />
+	<Compile Remove="$(MSBuildProjectDirectory)\Source\Translations\CommonTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\SpanishTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\GermanTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\RomanceTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianScheduleTranslations.cs" />
+	<Compile Include="$(MSBuildProjectDirectory)\Source\Translations\CommonTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\SpanishTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AdditionalTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\EuropeanTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\GermanTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\RomanceTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianPlayerTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianConsoleTranslations.cs;$(MSBuildProjectDirectory)\Source\Translations\AsianScheduleTranslations.cs" />
 	<Content Remove="$(MSBuildProjectDirectory)\Scriptsh\setup.sh;$(MSBuildProjectDirectory)\Scriptsh\user_jvm_args.txt" />
 	<None Remove="$(MSBuildProjectDirectory)\Scriptsh\server.properties" />
 	<EmbeddedResource Include="$(MSBuildProjectDirectory)\Scriptsh\setup.sh">
