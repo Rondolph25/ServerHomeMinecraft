@@ -361,6 +361,7 @@
     <None Include="ServerBackup.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
+    <None Include="Tests\Global.Tests.ps1" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />

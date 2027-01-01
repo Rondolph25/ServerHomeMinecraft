@@ -142,15 +142,15 @@ $versionJson = '[{"project_id":"LJNGWSvH","version_type":"release","date_publish
 $stream = New-Object IO.MemoryStream(,[Text.Encoding]::UTF8.GetBytes($versionJson))
 try { $versions = $serializer.ReadObject($stream) } finally { $stream.Dispose() }
 $select = $plugins.GetMethod('SelectRecommendedVersion', $flags)
-Assert ($null -ne $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1'))) 'Compatible stable GrimAC release rejected.'
+Assert ($null -ne $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1', $false))) 'Compatible stable GrimAC release rejected.'
 foreach ($args in @(@('Lu3KuzdV', 'paper', '1.21.1'), @('LJNGWSvH', 'forge', '1.21.1'), @('LJNGWSvH', 'paper', '1.20.1'))) {
-	Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, $args[0], $args[1], $args[2]))) 'Wrong project, loader or Minecraft version accepted.'
+	Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, $args[0], $args[1], $args[2], $false))) 'Wrong project, loader or Minecraft version accepted.'
 }
 $versions[0].VersionType = 'alpha'
-Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1'))) 'Alpha GrimAC selected automatically.'
+Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1', $false))) 'Alpha GrimAC selected automatically.'
 $versions[0].VersionType = 'release'
 $dependency = New-Model 'ModrinthDependency'; $dependency.Type = 'required'; $versions[0].Dependencies.Add($dependency)
-Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1'))) 'Unverified required dependency accepted.'
+Assert ($null -eq $select.Invoke($null, @($versions.psobject.BaseObject, 'LJNGWSvH', 'paper', '1.21.1', $false))) 'Unverified required dependency accepted.'
 $installer = Get-ModelType 'AntiCheatInstallation'
 $bundled = $installer.GetMethod('BundledCollector', $flags)
 $inspectCollector = $installer.GetMethod('Inspect', $flags)
@@ -249,10 +249,14 @@ $fixture = Join-Path ([IO.Path]::GetTempPath()) ('ServerHome-AntiCheat-' + [Guid
 $paths = Get-ModelType 'AppDataPaths'
 $paths.GetField('Settings', $flags).SetValue($null, $fixture)
 $paths.GetField('ApplicationLogs', $flags).SetValue($null, $fixture)
+$paths.GetField('Root', $flags).SetValue($null, $fixture) # HostMode.HostRoot en dépend : rien ne doit être écrit à côté de powershell.exe
 $connection = Get-ModelType 'Form_connection'
 $connection.GetField('IP', $flags).SetValue($null, '127.0.0.1')
 $connection.GetField('Nom_serveur', $flags).SetValue($null, 'fixture')
 $connection.GetField('MotDePasseGlobal', $flags).SetValue($null, 'fixture-only')
+# Le mode local émule SFTP sur disque : le test n'a donc besoin d'aucun serveur SSH (sans appeler EnterLocal, qui crée une tâche planifiée).
+(Get-ModelType 'HostMode').GetProperty('IsLocal', $flags).SetValue($null, $true)
+[IO.Directory]::CreateDirectory((Get-ModelType 'HostMode').GetMethod('ToWindows', $flags).Invoke($null, @('/home/fixture'))) | Out-Null
 $endpoint = (Get-ModelType 'AntiCheatEndpoint').GetConstructors($flags)[0].Invoke(@('/home/fixture/VosServeurs/fixture'))
 $monitor = $null; $second = $null; $dialog = $null
 try {
@@ -303,14 +307,14 @@ try {
 		$tabs = @($dashboard.Controls | Where-Object { $_ -is [Windows.Forms.TabControl] })[0]
 		Assert ($tabs.SelectedTab.Text -eq 'GrimAC') 'Anti-cheat shortcut did not select GrimAC.'
 		Assert (@($tabs.TabPages | Where-Object { $_.Text -eq 'CoreProtect' }).Count -eq 1) 'CoreProtect tab missing.'
-		Assert ($tabs.TabPages.Count -eq 8) 'Existing command tabs were lost.'
+		Assert ($tabs.TabPages.Count -eq 9 -and @($tabs.TabPages | Where-Object { $_.Text -eq 'DimThread' }).Count -eq 1) 'Existing command tabs were lost.'
 	} finally { $dashboard.Dispose() }
 	$dashboard = (Get-ModelType 'CommandDashboard').GetConstructors($flags)[0].Invoke(@('fixture-protection', '/home/fixture/VosServeurs/fixture', $null))
 	try {
 		$tabs = @($dashboard.Controls | Where-Object { $_ -is [Windows.Forms.TabControl] })[0]
 		Assert ($tabs.SelectedIndex -eq 0) 'Default dashboard help initialization failed.'
 		$tabs.SelectedIndex = -1
-		$tabs.SelectedIndex = 6
+		$tabs.SelectedIndex = 7
 		Assert ($tabs.SelectedTab.Text -eq 'CoreProtect') 'Changing help tab failed.'
 	} finally { $dashboard.Dispose() }
 	$message = $endpoint.GetType().GetProperty('MissingCollectorMessage', $flags).GetValue($null, $null)
@@ -325,6 +329,5 @@ try {
 	if ($dialog) { $dialog.Dispose() }
 	if ($second) { $second.Dispose() }
 	if ($monitor) { $monitor.Dispose() }
-	foreach ($file in [IO.Directory]::EnumerateFiles($fixture)) { [IO.File]::Delete($file) }
-	[IO.Directory]::Delete($fixture)
+	[IO.Directory]::Delete($fixture, $true)
 }

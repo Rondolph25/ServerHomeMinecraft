@@ -13,6 +13,7 @@ namespace ProjetInfo
         private sealed class IdleSftp { public string Key; public SftpClient Client; public DateTime Since; }
 
         private static readonly object gate = new object();
+        private static readonly object connectGate = new object();
         private static readonly SemaphoreSlim channels = new SemaphoreSlim(6, 6);
         private static readonly List<IdleSftp> idle = new List<IdleSftp>();
         private static readonly Timer sweeper;
@@ -65,26 +66,45 @@ namespace ProjetInfo
             finally { channels.Release(); }
         }
 
+        // La connexion (réseau, jusqu'à 10 s) se fait sous « connectGate » et non sous « gate » : Discard, Return, Sweep et le
+        // réservoir SFTP ne sont ainsi jamais bloqués par une poignée de main lente. Un seul thread se connecte, les autres attendent son résultat.
         private static SshClient Acquire(out bool fresh)
         {
+            string key = KeyOf(CurrentInfo(10));
             lock (gate)
             {
-                string key = KeyOf(CurrentInfo(10));
-                if (shared != null && (sharedKey != key || !shared.IsConnected))
+                if (shared != null && sharedKey == key && shared.IsConnected)
                 {
-                    shared.Dispose();
+                    fresh = false;
+                    return shared;
+                }
+            }
+
+            lock (connectGate)
+            {
+                SshClient stale;
+                lock (gate)
+                {
+                    if (shared != null && sharedKey == key && shared.IsConnected)
+                    {
+                        fresh = false;
+                        return shared;
+                    }
+                    stale = shared;
                     shared = null;
                 }
-                fresh = shared == null;
-                if (shared == null)
+                if (stale != null) { try { stale.Dispose(); } catch { } }
+
+                var client = new SshClient(CurrentInfo(10)) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
+                try { client.Connect(); }
+                catch { client.Dispose(); throw; }
+                lock (gate)
                 {
-                    var client = new SshClient(CurrentInfo(10)) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
-                    try { client.Connect(); }
-                    catch { client.Dispose(); throw; }
                     shared = client;
                     sharedKey = key;
                 }
-                return shared;
+                fresh = true;
+                return client;
             }
         }
 
