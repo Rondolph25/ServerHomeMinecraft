@@ -140,43 +140,41 @@ dotnet build ServerHomeMobile -f net11.0-android -c Release
 
 ## 📋 Prérequis
 
-| Côté | Nécessaire |
-|------|------------|
-| **PC** | Windows 10 ou 11, .NET Framework 4.7.2 |
-| **Serveur** | Ubuntu avec accès SSH, Java adapté à la version de Minecraft, `tmux` |
-| **Optionnel** | RCON activé sur le serveur, clé d'API CurseForge |
+ServerHome est fourni sous forme d'un fichier `ServerHome.exe` : rien à compiler ni à installer côté Windows.
 
-## 🔧 Compiler le projet
+### 🖥️ Matériel nécessaire
 
-1. Installez **Visual Studio** avec la charge de travail *Développement .NET Desktop*.
-2. Clonez le dépôt :
+- **Un PC Windows** (10 ou 11) pour lancer `ServerHome.exe`.
+- **Un autre PC sous Ubuntu** (machine physique) qui héberge les serveurs Minecraft.
+- Une **adresse IP statique** configurée sur le PC Ubuntu.
+- Les **ports suivants ouverts** sur votre routeur / pare-feu :
+
+| Port | Usage |
+|------|-------|
+| `22` | SSH |
+| `24454` | Requis par certains mods Minecraft |
+| `25565` | Minecraft |
+| `19132` | Bedrock |
+
+Pour trouver votre adresse IP publique : [whatismyip.com](https://www.whatismyip.com/).
+
+> **Important :** sur le PC Ubuntu, installez d'abord le serveur SSH avec cette commande (terminal bash) :
+> ```bash
+> sudo apt update && sudo apt install openssh-server -y
+> ```
+
+### 🔑 Première connexion SSH
+
+1. Connectez-vous une première fois au serveur (nom d'utilisateur **sans majuscules**) :
    ```bash
-   git clone https://github.com/Rondolph25/ServerHomeMinecraft.git
+   ssh utilisateur@ip
+   # Exemple :
+   ssh test@192.168.1.2
    ```
-3. Ouvrez `ServerHome.sln` : les paquets NuGet (SSH.NET, Costura.Fody, etc.) se restaurent automatiquement.
-4. Compilez en **Debug** ou **Release** et lancez `ServerHome.exe`.
+2. Tapez `yes` lorsque la confirmation est demandée.
+3. Fermez le terminal : vous pouvez ensuite vous connecter depuis ServerHome.
 
-> Les jars anti-triche précompilés se trouvent dans `AntiCheatCollectors/artifacts` et sont embarqués dans l'application. Pour les recompiler, consultez le [README des collecteurs](AntiCheatCollectors/README.md).
-
-## 🗂️ Structure du dépôt
-
-```
-ServerHomeMinecraft/
-├── Source/                 Code C# de l'application
-│   ├── Forms/              Fenêtres principales (connexion, accueil, choix de version, terminal…)
-│   ├── Features/           Fonctions et boîtes de dialogue (sauvegardes, alertes, modpacks, inventaire…)
-│   ├── AntiCheat/          Anti-triche
-│   ├── Local/              Hébergement local Windows
-│   ├── Restricted/         Comptes Linux restreints
-│   └── Translations/       Langues de l'interface
-├── Scripts/                Scripts embarqués exécutés sur Ubuntu (Folia, sauvegardes, cœurs CPU…)
-├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
-├── Scriptsh/               Fichiers de configuration d'installation de serveur
-├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, accès public, restauration, tâches planifiées, outils, global)
-├── Directory.Build.targets Enregistrement des sources et ressources embarquées
-└── ServerHome.sln
-```
+La mémoire (RAM) allouée aux serveurs se règle directement dans l'application. Certaines données sont enregistrées dans le dossier situé à côté de l'exécutable.
 
 ## ⚠️ Bon à savoir
 
