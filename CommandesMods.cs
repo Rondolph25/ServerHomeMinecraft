@@ -1536,8 +1536,13 @@ namespace ProjetInfo
                 string launchPath = HostMode.IsLocal
                     ? (sftp.Exists(root + "/start.bat") ? root + "/start.bat" : root + "/run.bat")
                     : (sftp.Exists(root + "/start.sh") ? root + "/start.sh" : root + "/run.sh");
+                if (!sftp.Exists(launchPath))
+                    throw new FileNotFoundException(AppLanguage.Text("No launch script (start.bat/run.bat/start.sh/run.sh) was found in the server folder.", "Aucun script de lancement (start.bat/run.bat/start.sh/run.sh) trouvé dans le dossier du serveur."));
+                string logPath = root + "/logs/latest.log";
+                if (!sftp.Exists(logPath))
+                    throw new InvalidDataException(AppLanguage.Text("No server log found. Start the server once, then stop it and try again.", "Aucun journal du serveur trouvé. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
                 byte[] launch = ReadFile(sftp, launchPath, 1024 * 1024);
-                byte[] log = ReadFile(sftp, root + "/logs/latest.log", 10 * 1024 * 1024);
+                byte[] log = ReadFile(sftp, logPath, 10 * 1024 * 1024);
                 string launchText = Encoding.UTF8.GetString(launch);
                 var matches = System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(log), @"(?im)^.*ModLauncher running: args \[(?<args>[^\r\n]*)\].*$");
                 if (matches.Count == 0) throw new InvalidDataException(AppLanguage.Text("No Forge/NeoForge startup arguments found. Start the server once, then stop it and try again.", "Aucun argument de démarrage Forge/NeoForge trouvé. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));

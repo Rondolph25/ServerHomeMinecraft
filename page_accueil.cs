@@ -1111,7 +1111,8 @@ namespace ProjetInfo
                     || Regex.IsMatch(entry.Name, @"^(mohist|arclight|magma|catserver|banner|youer)[-_.]", RegexOptions.IgnoreCase)))
                 || entries.Any(entry => entry.IsDirectory && (string.Equals(entry.Name, "kubejs", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(entry.Name, "defaultconfigs", StringComparison.OrdinalIgnoreCase)))
-                || new[] { "/libraries/net/minecraftforge", "/libraries/net/neoforged", "/libraries/net/fabricmc", "/libraries/org/quiltmc" }
+                // Paper embarque des utilitaires net/neoforged/* (remappage) : seuls les artefacts du chargeur lui-même comptent.
+                || new[] { "/libraries/net/minecraftforge/forge", "/libraries/net/neoforged/neoforge", "/libraries/net/neoforged/forge", "/libraries/net/fabricmc/fabric-loader", "/libraries/org/quiltmc/quilt-loader" }
                     .Any(loaderPath => sftp.Exists(remoteDirectory.TrimEnd('/') + loaderPath));
         }
 
@@ -2183,6 +2184,8 @@ namespace ProjetInfo
 
         private static ServerDetectionResult ParseServerStartupLog(string log, bool hasFabricLauncher)
         {
+            // Sous Windows, les journaux sont en CRLF : le \r empêcherait les ancres $ des expressions ci-dessous.
+            log = log.Replace("\r\n", "\n");
             MatchCollection starts = Regex.Matches(log, @"(?im)^[^\r\n]*?\bStarting minecraft server version[ \t]+(?<version>\d+\.\d+(?:\.\d+)?)[ \t\r]*$");
             if (starts.Count == 0)
             {

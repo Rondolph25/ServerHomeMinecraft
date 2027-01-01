@@ -122,7 +122,7 @@ namespace ProjetInfo
             // Le constructeur de SftpFileAttributes est interne à SSH.NET.
             return (SftpFileAttributes)Activator.CreateInstance(typeof(SftpFileAttributes),
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
-                null, new object[] { info.LastAccessTime, info.LastWriteTime, size, 0, 0, mode, new Dictionary<string, string>() }, null);
+                null, new object[] { info.LastAccessTimeUtc, info.LastWriteTimeUtc, size, 0, 0, mode, new Dictionary<string, string>() }, null);
         }
 
         public SftpFileAttributes Attributes { get { return BuildAttributes(info); } }

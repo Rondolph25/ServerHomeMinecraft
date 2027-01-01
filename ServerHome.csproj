@@ -201,6 +201,9 @@
     <Compile Include="Form_choix_versions.ExtraFolder.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Form_choix_versions.Local.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Form_Terminal_Linux.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -228,12 +231,17 @@
       <DependentUpon>Form_connection.cs</DependentUpon>
     </Compile>
     <Compile Include="GermanTranslations.cs" />
+    <Compile Include="HostLayer.cs" />
     <Compile Include="InfoListView.cs" />
     <Compile Include="InventoryView.cs" />
     <Compile Include="ItemIconFetcher.cs" />
+    <Compile Include="LocalHosting.cs" />
     <Compile Include="LocalModpack.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="LocalScripts.cs" />
+    <Compile Include="LocalServerSession.cs" />
+    <Compile Include="LocalShell.cs" />
     <Compile Include="LocalWindows.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -346,6 +354,7 @@
     <EmbeddedResource Include="ScheduledRestart.sh">
       <LogicalName>ServerHome.ScheduledRestart.sh</LogicalName>
     </EmbeddedResource>
+    <None Include="README.md" />
     <None Include="Scriptsh\server.properties">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
