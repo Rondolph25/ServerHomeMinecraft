@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Renci.SshNet;
@@ -11,11 +12,12 @@ namespace ProjetInfo
 {
     public partial class Form_selection : Form
     {
-        // Position verticale et nombre maximal de boutons affichés dans la liste des serveurs.
-        private int y = 85;
-        int max = 9;
-        int i = 0;
+        private FlowLayoutPanel serverList;
+        private Label serverListMessage;
         public static string ServeurSelection;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, string lParam);
 
         private static string QuoteShellArgument(string value)
         {
@@ -66,14 +68,14 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open alerts: ", "Impossible d’ouvrir les alertes : ") + ex.Message, AppLanguage.Text("Alerts", "Alertes"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            var administration = new SectionCard(AppLanguage.Text("ServerHome administration", "Administration ServerHome")) { Location = new Point(437, 240) };
+            var administration = new SectionCard(AppLanguage.Text("ServerHome administration", "Administration ServerHome"));
             administration.AddButton(profilesButton);
-            administration.AddButton(restrictedButton);
+            if (!HostMode.IsLocal) administration.AddButton(restrictedButton);
             administration.AddButton(alerts);
             administration.AddButton(cpuAffinity);
             administration.FitToButtons(272);
-            Controls.Add(administration);
             UiTheme.Apply(this);
+            BuildSelectionLayout(administration);
             ProfileSession.Restrict(profilesButton, ProfilePermission.ManageProfiles);
             ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
             ProfileSession.Restrict(alerts, ProfilePermission.ServerSettings);
@@ -82,6 +84,116 @@ namespace ProjetInfo
             ProfileSession.Restrict(btn_delete, ProfilePermission.ManageServers);
             ProfileSession.Restrict(btn_telecharger, ProfilePermission.ManageServers);
             Form_connection.RegisterShutdownOnClose(this);
+        }
+
+        private int Px(int value)
+        {
+            return (int)Math.Round(value * CurrentAutoScaleDimensions.Height / 13F);
+        }
+
+        private static TableLayoutPanel NewTable(int columns, int rows)
+        {
+            return new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = columns, RowCount = rows, Margin = Padding.Empty, Padding = Padding.Empty };
+        }
+
+        private static void Place(TableLayoutPanel table, Control control, int column, int row, Padding margin, int columnSpan = 1)
+        {
+            control.Dock = DockStyle.Fill;
+            control.Margin = margin;
+            table.Controls.Add(control, column, row);
+            if (columnSpan > 1) table.SetColumnSpan(control, columnSpan);
+        }
+
+        // Range les contrôles de l’écran dans des cartes : liste des serveurs à gauche, dossiers et administration à droite.
+        private void BuildSelectionLayout(SectionCard administration)
+        {
+            bool local = HostMode.IsLocal;
+            int adminHeight = administration.Height;
+            var page = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Px(16), Px(10), Px(16), Px(16)) };
+            var root = NewTable(1, 2);
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(60)));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var header = NewTable(3, 1);
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(140)));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(130)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            if (local) btn_retour.Text = AppLanguage.Text("Back", "Retour");
+            Place(header, btn_retour, 0, 0, new Padding(0, Px(10), Px(8), Px(10)));
+            string subtitle = local
+                ? AppLanguage.Text("Servers hosted on this PC.", "Serveurs hébergés sur ce PC.")
+                : AppLanguage.Text("Servers of ", "Serveurs de ") + Form_connection.Nom_serveur + "@" + Form_connection.IP;
+            Place(header, new PageHeader(AppLanguage.Text("Select a server", "Sélectionner un serveur"), subtitle), 1, 0, new Padding(Px(8), Px(7), 0, 0));
+            Place(header, btn_refresh, 2, 0, new Padding(Px(8), Px(10), 0, Px(10)));
+            root.Controls.Add(header, 0, 0);
+
+            var body = NewTable(3, 1);
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56F));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(16)));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44F));
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var listCard = new CardPanel(AppLanguage.Text("Your servers", "Vos serveurs")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            serverList = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Margin = Padding.Empty, BackColor = SectionCard.CardColor, Visible = false };
+            serverList.ClientSizeChanged += (sender, e) => SyncServerButtons();
+            serverListMessage = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = false, Text = AppLanguage.Text("Loading servers...", "Chargement des serveurs...") };
+            listCard.Controls.Add(serverListMessage);
+            listCard.Controls.Add(serverList);
+            lbl_list.Visible = false;
+            body.Controls.Add(listCard, 0, 0);
+
+            var folderCard = new CardPanel(AppLanguage.Text("Server folders", "Dossiers de serveurs")) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            var folder = NewTable(3, 3);
+            for (int column = 0; column < 3; column++) folder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            folder.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(24)));
+            folder.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(34)));
+            folder.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            lbl_creation.AutoSize = false;
+            lbl_creation.AutoEllipsis = true;
+            lbl_creation.TextAlign = ContentAlignment.MiddleLeft;
+            Place(folder, lbl_creation, 0, 0, Padding.Empty, 3);
+            txtb_creation.Dock = DockStyle.None;
+            txtb_creation.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            txtb_creation.Margin = new Padding(0, Px(4), 0, 0);
+            txtb_creation.HandleCreated += (sender, e) => SendMessage(txtb_creation.Handle, 0x1501, (IntPtr)1, AppLanguage.Text("Server folder name", "Nom du dossier du serveur"));
+            folder.Controls.Add(txtb_creation, 0, 1);
+            folder.SetColumnSpan(txtb_creation, 3);
+            Place(folder, btn_delete, 0, 2, new Padding(0, Px(6), Px(4), 0));
+            Place(folder, btn_creation, 1, 2, new Padding(Px(2), Px(6), Px(2), 0));
+            Place(folder, btn_telecharger, 2, 2, new Padding(Px(4), Px(6), 0, 0));
+            if (local) btn_telecharger.Text = AppLanguage.Text("Open", "Ouvrir");
+            var tips = new ToolTip();
+            tips.SetToolTip(btn_delete, AppLanguage.Text("Delete the folder whose name is typed above", "Supprimer le dossier dont le nom est saisi ci-dessus"));
+            tips.SetToolTip(btn_creation, AppLanguage.Text("Create a server folder with the name typed above", "Créer un dossier de serveur portant le nom saisi ci-dessus"));
+            tips.SetToolTip(btn_telecharger, local
+                ? AppLanguage.Text("Open the server folder in Windows Explorer", "Ouvrir le dossier du serveur dans l’Explorateur Windows")
+                : AppLanguage.Text("Download the server folder to this PC", "Télécharger le dossier du serveur sur ce PC"));
+            folderCard.Controls.Add(folder);
+
+            var right = NewTable(1, 3);
+            right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(160)));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(16)));
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            right.Controls.Add(folderCard, 0, 0);
+            administration.Dock = DockStyle.Fill;
+            administration.Margin = Padding.Empty;
+            right.Controls.Add(administration, 0, 2);
+            body.Controls.Add(right, 2, 0);
+
+            root.Controls.Add(body, 0, 1);
+            page.Controls.Add(root);
+            Controls.Add(page);
+            page.SendToBack();
+            int needed = Px(60) + Px(160) + Px(16) + adminHeight + page.Padding.Vertical;
+            ClientSize = new Size(ClientSize.Width, Math.Max(needed, Px(480)));
+            UiTheme.Apply(this);
+            serverListMessage.ForeColor = Color.FromArgb(150, 162, 182);
+            lbl_creation.ForeColor = Color.FromArgb(150, 162, 182);
+            txtb_creation.BackColor = Color.FromArgb(27, 34, 47);
+            txtb_creation.ForeColor = Color.FromArgb(236, 241, 249);
         }
 
         private void Form_selection_Load(object sender, EventArgs e)
@@ -142,89 +254,100 @@ namespace ProjetInfo
             
             foreach (var btn in BoutonDynamique)
             {
-                Controls.Remove(btn); // enlève le bouton du formulaire
-                btn.Dispose();        // libère les ressources
-               
-                
-               
-
+                serverList.Controls.Remove(btn);
+                btn.Dispose();
             }
-            BoutonDynamique.Clear(); // vide la liste des anciens boutons
-            i = 0;
-            y = 85;
-            
-            
+            BoutonDynamique.Clear();
+            ShowServerMessage(AppLanguage.Text("Loading servers...", "Chargement des serveurs..."));
+
             DataReceivedEventHandler handler = null;
-            
+
             handler = (entree, sortie) => 
                 {
 
-                    
+
 
                     if (!string.IsNullOrWhiteSpace(sortie.Data))
                     {
                         if(sortie.Data == ("fin"))
                         {
                             Form_connection.OutputReceivedBroadcast -= handler;
-                           
+                            Form_connection.PostToUi(this, () =>
+                            {
+                                if (BoutonDynamique.Count == 0)
+                                    ShowServerMessage(AppLanguage.Text("No server yet. Type a name on the right and click Create.", "Aucun serveur pour l’instant. Saisissez un nom à droite puis cliquez sur Créer."));
+                            });
                             return;
                         }
 
 
                         Form_connection.PostToUi(this, () =>
                         {
-                            if (i <= max)
-                            {
-                                // Crée un bouton pour chaque serveur distant détecté.
-                                Button BoutonX = new Button();
-                            BoutonX.Text = sortie.Data;
-                            BoutonX.Location = new Point(73, y);
-                            y += 49;
-                            BoutonX.Size = new Size(220, 43);
-                            BoutonX.BackColor = Color.Green;
-                            BoutonX.ForeColor = Color.White;
-                                // clique sur le bouton souhaité
-                                BoutonX.Click += (clique, sortiebis) =>
-                                {
-                                    ServeurSelection = ((Button)clique).Text;
-                                    DataReceivedEventHandler outHandler = null;
-                                    outHandler = (emmeteur, sortie2) =>
-                                    {
-                                        if (string.IsNullOrWhiteSpace(sortie2.Data)) return;
-
-                                        if (sortie2.Data == "__EMPTY_SERVER__" || sortie2.Data == "__SERVER_READY__")
-                                        {
-                                            Form_connection.OutputReceivedBroadcast -= outHandler;
-                                            Form_connection.PostToUi(this, () =>
-                                            {
-                                                if (sortie2.Data == "__EMPTY_SERVER__" && !ProfileSession.Require(this, ProfilePermission.InstallSoftware))
-                                                    return;
-                                                Form target = sortie2.Data == "__EMPTY_SERVER__"
-                                                    ? (Form)new Form_choix_versions()
-                                                    : new Form_page_accueil();
-                                                target.Show();
-                                                this.Hide();
-                                            });
-                                        }
-                                    };
-
-                                    Form_connection.OutputReceivedBroadcast += outHandler;
-                                    Form_connection.SendCommand("cd -- " + QuoteShellArgument(ServeurSelection) + " && if [ -z \"$(ls -A)\" ]; then echo __EMPTY_SERVER__; else echo __SERVER_READY__; fi", null);
-                                };
-
-                                Controls.Add(BoutonX);
-                                BoutonDynamique.Add(BoutonX);
-                                UiTheme.Apply(this);
-                                i++;
-                            }
+                            // Crée un bouton pour chaque serveur détecté.
+                            Button BoutonX = CreateServerButton(sortie.Data);
+                            serverList.Controls.Add(BoutonX);
+                            BoutonDynamique.Add(BoutonX);
+                            serverList.Visible = true;
+                            serverListMessage.Visible = false;
+                            SyncServerButtons();
+                            UiTheme.Apply(this);
                         });
 
-                        
+
                     }
 
                 };
             Form_connection.OutputReceivedBroadcast += handler;
             Form_connection.SendCommand("ls -1 -d */ | sed 's:/$::'; echo fin", null, showCommandInOutput: false);
+        }
+
+        // Bouton d’un serveur : choisit le serveur puis ouvre l’installation (dossier vide) ou le panneau de contrôle.
+        private Button CreateServerButton(string name)
+        {
+            var BoutonX = new Button { Text = name, Height = Px(44), Margin = new Padding(0, 0, 0, Px(8)) };
+            BoutonX.Click += (clique, sortiebis) =>
+            {
+                ServeurSelection = ((Button)clique).Text;
+                DataReceivedEventHandler outHandler = null;
+                outHandler = (emmeteur, sortie2) =>
+                {
+                    if (string.IsNullOrWhiteSpace(sortie2.Data)) return;
+
+                    if (sortie2.Data == "__EMPTY_SERVER__" || sortie2.Data == "__SERVER_READY__")
+                    {
+                        Form_connection.OutputReceivedBroadcast -= outHandler;
+                        Form_connection.PostToUi(this, () =>
+                        {
+                            if (sortie2.Data == "__EMPTY_SERVER__" && !ProfileSession.Require(this, ProfilePermission.InstallSoftware))
+                                return;
+                            Form target = sortie2.Data == "__EMPTY_SERVER__"
+                                ? (Form)new Form_choix_versions()
+                                : new Form_page_accueil();
+                            target.Show();
+                            this.Hide();
+                        });
+                    }
+                };
+
+                Form_connection.OutputReceivedBroadcast += outHandler;
+                Form_connection.SendCommand("cd -- " + QuoteShellArgument(ServeurSelection) + " && if [ -z \"$(ls -A)\" ]; then echo __EMPTY_SERVER__; else echo __SERVER_READY__; fi", null);
+            };
+            return BoutonX;
+        }
+
+        private void ShowServerMessage(string text)
+        {
+            serverListMessage.Text = text;
+            serverListMessage.Visible = true;
+            serverList.Visible = false;
+        }
+
+        private void SyncServerButtons()
+        {
+            int width = Math.Max(Px(120), serverList.ClientSize.Width - Px(2));
+            foreach (Control button in serverList.Controls)
+                if (button.Width != width)
+                    button.Width = width;
         }
         // Supprime le dossier distant saisi puis actualise la liste des serveurs.
         private async void btn_delete_Click_1(object sender, EventArgs e)
@@ -251,27 +374,10 @@ namespace ProjetInfo
         // Crée un dossier de serveur distant et actualise les boutons affichés.
         private async void btn_creation_Click_1(object sender, EventArgs e)
         {
-            if (i <= max)
-            {
-                
-                Button BoutonX = new Button();
-                BoutonX.Text = txtb_creation.Text;
-                Form_connection.SendCommand("mkdir -p -- " + QuoteShellArgument(txtb_creation.Text), null);
-                BoutonX.Location = new Point(73, y);
-                y += 49;
-                BoutonX.Size = new Size(220, 43);
-                BoutonX.BackColor = Color.Green;
-                BoutonX.ForeColor = Color.White;
-
-                Controls.Add(BoutonX);
-                BoutonDynamique.Add(BoutonX);
-                UiTheme.Apply(this);
-                i++;
-                await Task.Delay(500);
-                btn_refresh.PerformClick();
-                
-
-            }
+            if (string.IsNullOrWhiteSpace(txtb_creation.Text)) return;
+            Form_connection.SendCommand("mkdir -p -- " + QuoteShellArgument(txtb_creation.Text), null);
+            await Task.Delay(500);
+            btn_refresh.PerformClick();
         }
         // Télécharge le dossier du serveur sélectionné dans le répertoire local prévu.
         private async void btn_telecharger_Click(object sender, EventArgs e)
