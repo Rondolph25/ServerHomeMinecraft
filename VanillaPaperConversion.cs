@@ -325,12 +325,23 @@ namespace ProjetInfo
                     + AppLanguage.Text(". It may belong to another version, have been modified, or already be a different server software. Conversion was cancelled; no files were changed. Verify the server software and version before retrying.", ". Il peut appartenir à une autre version, avoir été modifié ou correspondre à un autre logiciel serveur. Conversion annulée ; aucun fichier n'a été modifié. Vérifiez le logiciel et sa version avant de réessayer.");
         }
 
+        private static string LauncherName { get { return HostMode.IsLocal ? "start.bat" : "start.sh"; } }
+
+        // En local, start.bat est généré par ServerHome ; le JAR reste vérifié par empreinte officielle.
+        private static bool IsGeneratedLauncher(string text)
+        {
+            text = text.Replace("\r\n", "\n");
+            if (!HostMode.IsLocal) return text == GeneratedLauncher;
+            return Regex.IsMatch(text, @"(?m)^\s*\""?[^\r\n]*java(\.exe)?\""?\s+(@user_jvm_args\.txt\s+)?[^\r\n]*-jar\s+server\.jar(\s+nogui)?\s*$")
+                && !Regex.IsMatch(text, @"(?i)fabric-server|\.serverhome-loader-args|libraries[\\/]");
+        }
+
         internal static bool TryIdentifyOfficialVanilla(SftpClient sftp, string directory, out string version)
         {
             version = null;
             directory = directory.TrimEnd('/');
-            var entries = sftp.ListDirectory(directory).Where(entry => entry.Name == "start.sh" || entry.Name == "server.jar").ToList();
-            var script = entries.SingleOrDefault(entry => entry.Name == "start.sh");
+            var entries = sftp.ListDirectory(directory).Where(entry => entry.Name == LauncherName || entry.Name == "server.jar").ToList();
+            var script = entries.SingleOrDefault(entry => entry.Name == LauncherName);
             var jar = entries.SingleOrDefault(entry => entry.Name == "server.jar");
             if (script == null || jar == null || !script.IsRegularFile || script.IsSymbolicLink || !jar.IsRegularFile || jar.IsSymbolicLink
                 || script.Attributes.Size > 16384 || jar.Attributes.Size <= 0 || jar.Attributes.Size > 256L * 1024 * 1024)
@@ -339,7 +350,7 @@ namespace ProjetInfo
             using (var copy = new MemoryStream())
             {
                 stream.CopyTo(copy);
-                if (copy.Length > 16384 || Encoding.UTF8.GetString(copy.ToArray()).Replace("\r\n", "\n") != GeneratedLauncher)
+                if (copy.Length > 16384 || !IsGeneratedLauncher(Encoding.UTF8.GetString(copy.ToArray())))
                     return false;
             }
             using (var ssh = new SshClient(sftp.ConnectionInfo))
@@ -428,8 +439,8 @@ namespace ProjetInfo
             if (!Regex.IsMatch(version ?? string.Empty, @"^\d+\.\d+(?:\.\d+)?$"))
                 return false;
             directory = directory.TrimEnd('/');
-            var entries = sftp.ListDirectory(directory).Where(entry => entry.Name == "start.sh" || entry.Name == "server.jar").ToList();
-            var script = entries.SingleOrDefault(entry => entry.Name == "start.sh");
+            var entries = sftp.ListDirectory(directory).Where(entry => entry.Name == LauncherName || entry.Name == "server.jar").ToList();
+            var script = entries.SingleOrDefault(entry => entry.Name == LauncherName);
             var jar = entries.SingleOrDefault(entry => entry.Name == "server.jar");
             if (script == null || jar == null || !script.IsRegularFile || script.IsSymbolicLink || !jar.IsRegularFile || jar.IsSymbolicLink
                 || script.Attributes.Size > 16384 || jar.Attributes.Size <= 0 || jar.Attributes.Size > 256L * 1024 * 1024)
@@ -441,7 +452,7 @@ namespace ProjetInfo
                 stream.CopyTo(copy);
                 scriptBytes = copy.ToArray();
             }
-            if (scriptBytes.Length > 16384 || Encoding.UTF8.GetString(scriptBytes).Replace("\r\n", "\n") != GeneratedLauncher)
+            if (scriptBytes.Length > 16384 || !IsGeneratedLauncher(Encoding.UTF8.GetString(scriptBytes)))
                 return false;
             string hash;
             using (var ssh = new SshClient(sftp.ConnectionInfo))
