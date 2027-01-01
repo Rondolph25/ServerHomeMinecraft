@@ -969,7 +969,7 @@ namespace ProjetInfo
         {
             try
             {
-                int cores = (await Task.Run(() => new CpuAffinity().Scan())).Cores.Count;
+                int cores = (await Task.Run(() => new CpuAffinity().Scan())).UsableCount;
                 ApplyDimThreadCoreLimit(cores);
             }
             catch (Exception)
@@ -984,7 +984,7 @@ namespace ProjetInfo
             if (sending) return;
             dimThreadStatus.Text = AppLanguage.Text("Reading the machine...", "Lecture de la machine...");
             int cores;
-            try { cores = (await Task.Run(() => new CpuAffinity().Scan())).Cores.Count; }
+            try { cores = (await Task.Run(() => new CpuAffinity().Scan())).UsableCount; }
             catch (Exception ex)
             {
                 if (!IsDisposed && !Disposing) dimThreadStatus.Text = AppLanguage.Text("Could not read the CPU cores: ", "Impossible de lire les cœurs du processeur : ") + ex.Message + AppLanguage.Text(" Use the manual mode.", " Utilisez le mode manuel.");
@@ -1533,7 +1533,9 @@ namespace ProjetInfo
             {
                 sftp.OperationTimeout = TimeSpan.FromSeconds(20);
                 sftp.Connect();
-                string launchPath = sftp.Exists(root + "/start.sh") ? root + "/start.sh" : root + "/run.sh";
+                string launchPath = HostMode.IsLocal
+                    ? (sftp.Exists(root + "/start.bat") ? root + "/start.bat" : root + "/run.bat")
+                    : (sftp.Exists(root + "/start.sh") ? root + "/start.sh" : root + "/run.sh");
                 byte[] launch = ReadFile(sftp, launchPath, 1024 * 1024);
                 byte[] log = ReadFile(sftp, root + "/logs/latest.log", 10 * 1024 * 1024);
                 string launchText = Encoding.UTF8.GetString(launch);
@@ -1545,12 +1547,13 @@ namespace ProjetInfo
                 if (!loader.Success || !minecraft.Success) throw new InvalidDataException(AppLanguage.Text("Could not determine the loader and Minecraft versions from the last startup.", "Impossible de déterminer les versions du chargeur et de Minecraft à partir du dernier démarrage."));
                 string kind = loader.Groups["kind"].Value == "neoForgeVersion" ? "neoforge" : "forge";
                 string version = loader.Groups["version"].Value;
-                string expectedArgs = kind == "neoforge" ? "libraries/net/neoforged/neoforge/" + version + "/unix_args.txt"
-                    : "libraries/net/minecraftforge/forge/" + minecraft.Groups["version"].Value + "-" + version + "/unix_args.txt";
+                string argsFile = HostMode.IsLocal ? "/win_args.txt" : "/unix_args.txt";
+                string expectedArgs = kind == "neoforge" ? "libraries/net/neoforged/neoforge/" + version + argsFile
+                    : "libraries/net/minecraftforge/forge/" + minecraft.Groups["version"].Value + "-" + version + argsFile;
                 if (kind == "forge")
                 {
                     // NeoForge 1.20.1 (47.1.x) annonce --fml.forgeVersion mais installe ses bibliothèques sous net/neoforged/forge.
-                    string neoForgeLegacyArgs = "libraries/net/neoforged/forge/" + minecraft.Groups["version"].Value + "-" + version + "/unix_args.txt";
+                    string neoForgeLegacyArgs = "libraries/net/neoforged/forge/" + minecraft.Groups["version"].Value + "-" + version + argsFile;
                     if (!sftp.Exists(root + "/" + expectedArgs) && sftp.Exists(root + "/" + neoForgeLegacyArgs)) expectedArgs = neoForgeLegacyArgs;
                 }
                 string selectionPath = null;

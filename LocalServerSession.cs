@@ -187,9 +187,14 @@ namespace ProjetInfo
             try
             {
                 string file = Path.Combine(directory, ".serverhome-cpus");
-                if (!File.Exists(file)) return;
-                string list = File.ReadAllText(file).Trim();
+                string list = File.Exists(file) ? File.ReadAllText(file).Trim() : string.Empty;
                 long mask = CpuList.Mask(list);
+                if (mask == 0)
+                {
+                    // Aucun groupe valide enregistré : le serveur évite quand même les cœurs réservés à Windows.
+                    list = CpuList.DefaultList();
+                    mask = CpuList.Mask(list);
+                }
                 if (mask == 0) return;
                 started.ProcessorAffinity = (IntPtr)mask;
                 // Java démarre quelques instants après cmd.exe : on réapplique le groupe au vrai processus du serveur.

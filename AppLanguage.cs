@@ -76,6 +76,34 @@ namespace ProjetInfo
 
         internal static string Text(string english, string french)
         {
+            string text = TextCore(english, french);
+            return HostMode.IsLocal ? LocalWording(text) : text;
+        }
+
+        // En hébergement local, les textes qui parlent d'Ubuntu ou de cron décrivent Windows et la planification intégrée à ServerHome.
+        private static string LocalWording(string text)
+        {
+            if (string.IsNullOrEmpty(text) || (text.IndexOf("Ubuntu", StringComparison.Ordinal) < 0 && text.IndexOf("tunnel", StringComparison.OrdinalIgnoreCase) < 0 && text.IndexOf("cron", StringComparison.Ordinal) < 0)) return text;
+            string[][] phrases =
+            {
+                new[] { "runs on Ubuntu even when ServerHome is closed", "runs on this PC while ServerHome is open" },
+                new[] { "Runs on Ubuntu even when ServerHome is closed", "Runs on this PC while ServerHome is open" },
+                new[] { "fonctionne sur Ubuntu même lorsque ServerHome est fermé", "fonctionne sur ce PC tant que ServerHome est ouvert" },
+                new[] { "Fonctionne sur Ubuntu même lorsque ServerHome est fermé", "Fonctionne sur ce PC tant que ServerHome est ouvert" },
+                new[] { "Commands are sent through an SSH tunnel to RCON", "Commands are sent directly to RCON" },
+                new[] { "Les commandes passent par un tunnel SSH vers RCON", "Les commandes passent directement vers RCON" },
+                new[] { "Ubuntu cron service", "ServerHome scheduler" },
+                new[] { "service cron Ubuntu", "planificateur de ServerHome" },
+                new[] { "sur Ubuntu", "sur ce PC" },
+                new[] { "on Ubuntu", "on this PC" },
+                new[] { "Ubuntu", "Windows" }
+            };
+            foreach (string[] phrase in phrases) text = text.Replace(phrase[0], phrase[1]);
+            return text;
+        }
+
+        private static string TextCore(string english, string french)
+        {
             if (IsFrench) return french;
             if (CurrentCode == "es" && SpanishTranslations.Internal.TryGetValue(english, out string spanish)) return spanish;
             if (CurrentCode == "de" && GermanTranslations.Entries.TryGetValue(english, out string german)) return german;

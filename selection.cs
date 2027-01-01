@@ -222,6 +222,19 @@ namespace ProjetInfo
         // Télécharge le dossier du serveur sélectionné dans le répertoire local prévu.
         private async void btn_telecharger_Click(object sender, EventArgs e)
         {
+            if (HostMode.IsLocal)
+            {
+                // Le serveur est déjà sur ce PC : on ouvre simplement son dossier.
+                string serverFolder = HostMode.ToWindows(HostMode.ServerDirectory(txtb_creation.Text));
+                if (!Directory.Exists(serverFolder))
+                {
+                    MessageBox.Show(AppLanguage.Text("The server folder does not exist.", "Le dossier du serveur n’existe pas."), AppLanguage.Text("Error: ", "Erreur : ") + txtb_creation.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                System.Diagnostics.Process.Start("explorer.exe", "\"" + serverFolder + "\"");
+                return;
+            }
+
             Form_connection.SendCommand("echo Please wait for the download to finish...", null);
 
             var connectionInfo = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur, new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal));

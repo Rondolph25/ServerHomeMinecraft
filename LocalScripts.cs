@@ -142,17 +142,28 @@ namespace ProjetInfo
 
     internal static class CpuList
     {
-        // « 0-3,6 » -> masque d'affinité Windows ; 0 si la liste est invalide ou hors des cœurs disponibles.
+        private static int Count { get { return Math.Min(63, Environment.ProcessorCount); } }
+
+        // Les 3 premiers cœurs restent à Windows et à l'utilisateur (au moins 1 cœur reste disponible pour les serveurs).
+        internal static int Reserved { get { return CpuAffinity.ReservedCores(Count); } }
+
+        internal static string DefaultList()
+        {
+            return Reserved.ToString(CultureInfo.InvariantCulture) + "-" + (Count - 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        // « 0-3,6 » -> masque d'affinité Windows ; 0 si la liste est invalide, hors des cœurs disponibles ou dans les cœurs réservés.
         internal static long Mask(string list)
         {
             if (string.IsNullOrWhiteSpace(list) || !Regex.IsMatch(list.Trim(), @"\A\d+(-\d+)?(,\d+(-\d+)?)*\z")) return 0;
             long mask = 0;
-            int count = Math.Min(63, Environment.ProcessorCount);
+            int count = Count;
+            int reserved = Reserved;
             foreach (string part in list.Trim().Split(','))
             {
                 string[] range = part.Split('-');
                 int from = int.Parse(range[0], CultureInfo.InvariantCulture), to = range.Length > 1 ? int.Parse(range[1], CultureInfo.InvariantCulture) : from;
-                if (to < from || to >= count) return 0;
+                if (to < from || to >= count || from < reserved) return 0;
                 for (int cpu = from; cpu <= to; cpu++) mask |= 1L << cpu;
             }
             return mask;
@@ -261,7 +272,7 @@ namespace ProjetInfo
                     if (list == "-")
                     {
                         if (File.Exists(file)) File.Delete(file);
-                        target = "0-" + (Math.Min(63, Environment.ProcessorCount) - 1).ToString(CultureInfo.InvariantCulture);
+                        target = CpuList.DefaultList();
                     }
                     else
                     {
@@ -595,7 +606,7 @@ namespace ProjetInfo
         private static LocalShellResult Inspect(string directory)
         {
             var output = new StringBuilder();
-            output.Append("CORES ").Append(Environment.ProcessorCount).Append('\n');
+            output.Append("CORES ").Append(Environment.ProcessorCount - CpuList.Reserved).Append('\n');
             output.Append("MEM ").Append(LocalServerFiles.TotalPhysicalKb() / 1024).Append('\n');
             output.Append("JAVA openjdk version \"25\" (Java is downloaded automatically by ServerHome)\n");
             output.Append("RUNNING ").Append(LocalProcesses.AnyServerJavaRunning() ? 1 : 0).Append('\n');

@@ -152,8 +152,15 @@ namespace ProjetInfo
                 list.Items[indexes[k]].SubItems[3].Text = planned[indexes[k]];
             }
             var text = new StringBuilder();
-            int usable = current.Cores.Count >= 4 ? current.Cores.Count - 1 : current.Cores.Count;
-            if (current.Cores.Count >= 4) text.AppendLine(AppLanguage.Text("Core " + current.Cores[0] + " is left to Ubuntu (SSH, cron, tmux).", "Le cœur " + current.Cores[0] + " est laissé à Ubuntu (SSH, cron, tmux)."));
+            int reservedCores = CpuAffinity.ReservedCores(current.Cores.Count);
+            int usable = current.Cores.Count - reservedCores;
+            if (reservedCores > 0)
+            {
+                string reservedList = CpuAffinity.FormatList(current.Cores.Take(reservedCores).ToList());
+                text.AppendLine(HostMode.IsLocal
+                    ? AppLanguage.Text("Core(s) " + reservedList + " are kept for Windows and you, so the PC stays usable.", "Le(s) cœur(s) " + reservedList + " sont gardés pour Windows et vous, afin que le PC reste utilisable.")
+                    : AppLanguage.Text("Core " + current.Cores[0] + " is left to Ubuntu (SSH, cron, tmux).", "Le cœur " + current.Cores[0] + " est laissé à Ubuntu (SSH, cron, tmux)."));
+            }
             if (indexes.Count > usable) text.AppendLine(AppLanguage.Text("There are more servers than free cores: servers share cores, spread as evenly as possible by memory size.", "Il y a plus de serveurs que de cœurs libres : des serveurs partagent un cœur, répartis au mieux selon leur mémoire."));
             long ram = indexes.Sum(i => (long)current.Servers[i].XmxMb);
             if (ram > current.MemTotalMb * 0.9)
@@ -244,6 +251,8 @@ namespace ProjetInfo
         internal sealed class Machine
         {
             internal List<int> Cores = new List<int>();
+            // Le maximum DimThread distant reste le nombre total de c\u0153urs ; en local, les c\u0153urs gard\u00e9s pour Windows sont exclus.
+            internal int UsableCount { get { return HostMode.IsLocal ? Cores.Count - ReservedCores(Cores.Count) : Cores.Count; } }
             internal string Model = string.Empty;
             internal long MemTotalMb, MemAvailableMb;
             internal bool HasTaskset;
@@ -388,6 +397,13 @@ namespace ProjetInfo
             return string.Join(",", parts);
         }
 
+        // Cœurs gardés pour le système : 3 sous Windows (PC de l'utilisateur, au moins 1 cœur reste aux serveurs), 1 sous Ubuntu dès 4 cœurs.
+        internal static int ReservedCores(int total)
+        {
+            if (HostMode.IsLocal) return Math.Min(3, Math.Max(0, total - 1));
+            return total >= 4 ? 1 : 0;
+        }
+
         // Retourne, pour chaque serveur (même ordre que weights), ses cœurs.
         // Moins de serveurs que de cœurs libres : chacun a ses propres cœurs, les cœurs en plus vont aux plus lourds.
         // Plus de serveurs que de cœurs : un cœur chacun, en remplissant toujours le cœur le moins chargé pour ne rien accumuler sur le même.
@@ -397,8 +413,8 @@ namespace ProjetInfo
             var result = new List<List<int>>();
             for (int i = 0; i < servers; i++) result.Add(new List<int>());
             if (servers == 0 || allCores.Count == 0) return result;
-            // Le premier cœur reste à Ubuntu (SSH, cron, tmux) dès qu'il y en a au moins 4.
-            List<int> usable = allCores.Count >= 4 ? allCores.Skip(1).ToList() : allCores.ToList();
+            int reserved = ReservedCores(allCores.Count);
+            List<int> usable = allCores.Skip(reserved).ToList();
             if (servers <= usable.Count)
             {
                 int[] counts = Enumerable.Repeat(1, servers).ToArray();

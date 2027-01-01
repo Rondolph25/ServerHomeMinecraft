@@ -111,6 +111,15 @@ namespace ProjetInfo
                     return LocalShellResult.Ok(string.Empty);
                 }
 
+                Match hashCheck = Regex.Match(text, @"^test ""\$\(sha256sum -- (?<p>'(?:[^']|'\\'')*') \| cut -d ' ' -f1\)"" = (?<h>'(?:[^']|'\\'')*')$");
+                if (hashCheck.Success)
+                {
+                    string checkedPath = HostMode.ToWindows(Arguments(hashCheck.Groups["p"].Value)[0]);
+                    bool same = File.Exists(checkedPath) && !IsLink(checkedPath)
+                        && string.Equals(HashHex(checkedPath, System.Security.Cryptography.SHA256.Create()), Arguments(hashCheck.Groups["h"].Value)[0], StringComparison.OrdinalIgnoreCase);
+                    return same ? LocalShellResult.Ok(string.Empty) : LocalShellResult.Fail(1, string.Empty);
+                }
+
                 List<string> quoted = QuotedArguments(text);
 
                 if (text.StartsWith("mv -f -- ", StringComparison.Ordinal) && quoted.Count == 2)
