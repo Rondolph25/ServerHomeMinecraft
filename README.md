@@ -22,6 +22,14 @@
 
 Tout se passe sur votre serveur distant. Rien n'est installé sur le PC des joueurs.
 
+### 🪟 Mode local (hébergement sur votre PC Windows)
+Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**, avec les mêmes fenêtres et le même design que le mode distant.
+- **Java et le logiciel serveur** (Vanilla, Paper, Folia, Fabric, Forge, NeoForge) sont téléchargés automatiquement, dans la bonne version.
+- Les serveurs sont créés dans le dossier **`ServerHome Serveurs` du Bureau**. Le cache, Java et les données restent dans `ServerHomeData`, à côté de l'exécutable.
+- **8 Go de RAM sont réservés à Windows** : le PC reste utilisable pendant que le serveur tourne en arrière-plan.
+- Les modpacks CurseForge, les sauvegardes (`ServerHomeData\Backups\Local`), les redémarrages planifiés, l'affinité CPU, Folia/DimThread, RCON et l'anti-triche fonctionnent aussi en local.
+- Les tâches planifiées ne s'exécutent que tant que ServerHome est ouvert.
+
 ## 🚀 Fonctionnalités
 
 ### 🖥️ Serveurs et connexion
