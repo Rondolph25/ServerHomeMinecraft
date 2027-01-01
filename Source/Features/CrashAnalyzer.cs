@@ -75,7 +75,10 @@ namespace ProjetInfo
             { AddMod(d.SuspectMods, x.Groups[2].Value); AddMod(d.MissingMods, x.Groups[4].Success ? x.Groups[4].Value : x.Groups[3].Value); missing = true; }
             foreach (Match x in Regex.Matches(all, @"Mod (" + Id + @") requires (?:any version|version [^\n]*?) of (" + Id + @"), which is missing", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
             { AddMod(d.SuspectMods, x.Groups[1].Value); AddMod(d.MissingMods, x.Groups[2].Value); missing = true; }
-            foreach (Match x in Regex.Matches(all, @"Missing or unsupported mandatory dependencies", RegexOptions.CultureInvariant)) missing = true;
+            // Forge 1.12.2 : « Mod Nom (modid) requires [dependance@[1.0,)] ».
+            foreach (Match x in Regex.Matches(all, @"Mod [^\r\n(]*\((" + Id + @")\) requires \[?(" + Id + @")@", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
+            { AddMod(d.SuspectMods, x.Groups[1].Value); AddMod(d.MissingMods, x.Groups[2].Value); missing = true; }
+            foreach (Match x in Regex.Matches(all, @"Missing or unsupported mandatory dependencies|MissingModsException", RegexOptions.CultureInvariant)) missing = true;
             if (missing || all.IndexOf("Incompatible mod set", StringComparison.Ordinal) >= 0 || all.IndexOf("Some of your mods are incompatible", StringComparison.Ordinal) >= 0)
             {
                 string needs = d.MissingMods.Count > 0 ? " (" + string.Join(", ", d.MissingMods) + ")" : "";
@@ -90,6 +93,14 @@ namespace ProjetInfo
                     for (int g = 1; g <= 3; g++) if (x.Groups[g].Success) AddMod(d.SuspectMods, x.Groups[g].Value);
                 return Suspects(Set(d, "mixin", Tr("A mod failed to patch the game (Mixin error).", "Un mod n’a pas pu modifier le jeu (erreur Mixin)."),
                     Tr("This usually means a mod is not compatible with your Minecraft version, loader or another mod. Update or remove the suspect mod.", "Cela signifie en général qu’un mod n’est pas compatible avec votre version de Minecraft, votre chargeur ou un autre mod. Mettez à jour ou retirez le mod suspect.")), report);
+            }
+
+            // Mod prévu pour le client seulement, installé sur le serveur.
+            if (Regex.IsMatch(all, @"Attempted to load class \S+ for invalid side SERVER|(?:NoClassDefFoundError|ClassNotFoundException)[:\s]+net[./]minecraft[./]client[./]|Could not find class net[./]minecraft[./]client", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
+            {
+                foreach (string mod in LoaderMods(all)) AddMod(d.SuspectMods, mod);
+                return Suspects(Set(d, "clientonly", Tr("A mod made for the client only is installed on the server.", "Un mod prévu uniquement pour le client est installé sur le serveur."),
+                    Tr("Remove the suspect mod(s) from the server's mods folder (players keep them on their own computer), or replace them with a server version.", "Retirez le ou les mods suspects du dossier mods du serveur (les joueurs les gardent sur leur ordinateur), ou remplacez-les par une version serveur.")), report);
             }
 
             if (Regex.IsMatch(all, @"Unexpected end of ZLIB|Failed to load level|Failed to read level\.dat|Corrupt.*region|Couldn't load chunk|Region file .* is corrupt|Exception reading .*\.mca|level\.dat.*(?:corrupt|invalid)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
@@ -115,9 +126,11 @@ namespace ProjetInfo
             }
 
             foreach (string mod in SuspectedMods(report)) AddMod(d.SuspectMods, mod);
+            foreach (string mod in LoaderMods(all)) AddMod(d.SuspectMods, mod);
             m = Regex.Match(report, @"^Description:\s*(.+)$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
             string description = m.Success ? m.Groups[1].Value.Trim() : "";
             string root = RootCause(all);
+            if (root.Length == 0) root = FirstException(report);
             if (d.SuspectMods.Count > 0 || description.Length > 0 || root.Length > 0)
             {
                 d.Detail = Trim(root.Length > 0 ? root : description, 240);
@@ -137,7 +150,27 @@ namespace ProjetInfo
         private static CrashDiagnosis Suspects(CrashDiagnosis d, string report)
         {
             foreach (string mod in SuspectedMods(report)) AddMod(d.SuspectMods, mod);
+            foreach (string mod in LoaderMods(report)) AddMod(d.SuspectMods, mod);
             return d;
+        }
+
+        // Forge 1.12.2 : « Caught exception from Nom (modid) » et table des mods dont l'état contient E (en erreur).
+        internal static List<string> LoaderMods(string text)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrEmpty(text)) return result;
+            foreach (Match x in Regex.Matches(text, @"Caught exception from [^\r\n]*\((" + Id + @")\)[ \t]*(?:\r?\n|$)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
+                AddMod(result, x.Groups[1].Value);
+            foreach (Match x in Regex.Matches(text, @"^[ \t]*\|?[ \t]*(?-i:[ULCHIJAD]*E[ULCHIJAD]*)[ \t]*\|[ \t]*(" + Id + @")[ \t]*\|", RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))
+                AddMod(result, x.Groups[1].Value);
+            return result;
+        }
+
+        // Première ligne d'exception du rapport (plus parlante qu'une description générique).
+        private static string FirstException(string report)
+        {
+            Match m = Regex.Match(report ?? "", @"^(?:[\w$]+\.)+[\w$]*(?:Exception|Error)\b[^\r\n]*", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+            return m.Success ? m.Value.Trim() : "";
         }
 
         private static string FirstMod(string report)

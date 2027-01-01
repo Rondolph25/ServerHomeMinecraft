@@ -73,6 +73,42 @@ Check ((Get-Field $d 'Cause') -eq 'world') 'corrupt world'
 $d = Diagnose 'Description: Something weird' ''
 Check ((Get-Field $d 'Cause') -eq 'error' -and (Get-Field $d 'Summary') -match 'Something weird') 'generic description'
 
+# Forge 1.12.2 : la description est générique, les mods fautifs sont dans la table (état E) et « Caught exception from ».
+$fml = @"
+---- Minecraft Crash Report ----
+Description: Mod loading error has occurred
+
+net.minecraftforge.fml.common.LoaderExceptionModCrash: Caught exception from Fancy Mod (fancymod)
+Caused by: java.lang.RuntimeException: boom
+-- System Details --
+Details:
+	FML: MCP 9.42 Powered by Forge 14.23.5.2860 5 mods loaded, 5 mods active
+	States: 'U' = Unloaded 'L' = Loaded 'C' = Constructed 'H' = Pre-initialized 'I' = Initialized 'J' = Post-initialized 'A' = Available 'D' = Disabled 'E' = Errored
+
+	| State     | ID          | Version   | Source             | Signature |
+	|:--------- |:----------- |:--------- |:------------------ |:--------- |
+	| LCHIJA    | minecraft   | 1.12.2    | minecraft.jar      | None      |
+	| LCHIJA    | forge       | 14.23.5   | forge.jar          | None      |
+	| UCE       | fancymod    | 1.0       | fancymod.jar       | None      |
+	| UCE       | Other_Mod   | 2.0       | other.jar          | None      |
+"@
+$d = Diagnose $fml
+Check ((Get-Field $d 'SuspectMods') -contains 'fancymod' -and (Get-Field $d 'SuspectMods') -contains 'Other_Mod') "fml errored mods: $((Get-Field $d 'SuspectMods') -join ',')"
+Check (-not ((Get-Field $d 'SuspectMods') -contains 'minecraft' -or (Get-Field $d 'SuspectMods') -contains 'forge')) 'loaded mods are not suspects'
+Check ((Get-Field $d 'Summary') -match 'mods' -and (Get-Field $d 'Cause') -eq 'mod') "fml cause: $((Get-Field $d 'Cause')) / $((Get-Field $d 'Summary'))"
+
+$fmlClient = "Description: Mod loading error has occurred`nnet.minecraftforge.fml.common.LoaderExceptionModCrash: Caught exception from Shader Mod (shadermod)`nCaused by: java.lang.NoClassDefFoundError: net/minecraft/client/renderer/Tessellator"
+$d = Diagnose $fmlClient
+Check ((Get-Field $d 'Cause') -eq 'clientonly' -and (Get-Field $d 'SuspectMods') -contains 'shadermod') "client-only mod: $((Get-Field $d 'Cause')) $((Get-Field $d 'SuspectMods') -join ',')"
+Check (-not ((Get-Field $d 'SuspectMods') -contains 'client')) 'client package is not a mod'
+
+$fmlDep = "Description: Mod loading error has occurred`nnet.minecraftforge.fml.common.MissingModsException: Mod Fancy Mod (fancymod) requires [jei@[4.16,)]"
+$d = Diagnose $fmlDep
+Check ((Get-Field $d 'Cause') -eq 'dependency' -and (Get-Field $d 'MissingMods') -contains 'jei' -and (Get-Field $d 'SuspectMods') -contains 'fancymod') "1.12.2 dependency: $((Get-Field $d 'MissingMods') -join ',') / $((Get-Field $d 'SuspectMods') -join ',')"
+
+$d = Diagnose "Description: Mod loading error has occurred`nnet.minecraftforge.fml.common.LoaderException: java.lang.IllegalStateException: weird state"
+Check ((Get-Field $d 'Detail') -match 'weird state') "exception line as detail: $((Get-Field $d 'Detail'))"
+
 $d = Diagnose 'all is fine' 'Done (3.2s)! For help, type "help"'
 Check (-not (Get-Prop $d 'Found')) 'healthy log is not a crash'
 $d = Diagnose $null $null
