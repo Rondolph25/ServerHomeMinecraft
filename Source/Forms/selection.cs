@@ -158,9 +158,17 @@ namespace ProjetInfo
             txtb_creation.HandleCreated += (sender, e) => SendMessage(txtb_creation.Handle, 0x1501, (IntPtr)1, AppLanguage.Text("Server folder name", "Nom du dossier du serveur"));
             folder.Controls.Add(txtb_creation, 0, 0);
             folder.SetColumnSpan(txtb_creation, 3);
-            Place(folder, btn_delete, 0, 1, new Padding(0, Px(6), Px(4), 0));
-            Place(folder, btn_creation, 1, 1, new Padding(Px(2), Px(6), Px(2), 0));
-            Place(folder, btn_telecharger, 2, 1, new Padding(Px(4), Px(6), 0, 0));
+            var folderButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, Px(6), 0, 0), Padding = Padding.Empty };
+            foreach (Button folderButton in new[] { btn_delete, btn_creation, btn_telecharger })
+            {
+                folderButton.Dock = DockStyle.None;
+                folderButton.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+                folderButton.Size = new Size(Px(88), Px(28));
+                folderButton.Margin = new Padding(0, 0, Px(6), 0);
+                folderButtons.Controls.Add(folderButton);
+            }
+            folder.Controls.Add(folderButtons, 0, 1);
+            folder.SetColumnSpan(folderButtons, 3);
             if (local) btn_telecharger.Text = AppLanguage.Text("Open", "Ouvrir");
             var tips = new ToolTip();
             tips.SetToolTip(btn_delete, AppLanguage.Text("Delete the folder whose name is typed above", "Supprimer le dossier dont le nom est saisi ci-dessus"));
@@ -186,7 +194,10 @@ namespace ProjetInfo
             Controls.Add(page);
             page.SendToBack();
             int needed = Px(60) + Px(112) + Px(16) + adminHeight + page.Padding.Vertical;
-            ClientSize = new Size(ClientSize.Width, Math.Max(needed, Px(430)));
+            Rectangle area = Screen.FromControl(this).WorkingArea;
+            int wantedWidth = Math.Min(Px(1000), area.Width - Px(40));
+            int wantedHeight = Math.Min(Math.Max(needed, Px(600)), area.Height - Px(60));
+            ClientSize = new Size(Math.Max(ClientSize.Width, wantedWidth), wantedHeight);
             UiTheme.Apply(this);
             serverListMessage.ForeColor = Color.FromArgb(150, 162, 182);
             iconHint.ForeColor = Color.FromArgb(150, 162, 182);
