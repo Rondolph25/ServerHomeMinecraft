@@ -164,6 +164,9 @@ namespace ProjetInfo
             if (IsDisposed || Disposing)
                 return;
 
+            if (HostMode.IsLocal)
+                return;
+
             string sudoPassword = "printf '%s\\n' " + QuoteShellArgument(Mdp ?? string.Empty) + " | sudo -S ";
             string installToolsCommand =
                 "missing_tools=; for tool in dos2unix curl jq; do if ! command -v \"$tool\" >/dev/null 2>&1; then missing_tools=\"$missing_tools $tool\"; fi; done; " +
@@ -835,6 +838,22 @@ namespace ProjetInfo
                 this.Enabled = true;
             }
 
+            if (HostMode.IsLocal)
+            {
+                try
+                {
+                    SetInstallationBusy(true, ProjetInfo.AppLanguage.Text("Installing the Minecraft server...", "Installation du serveur Minecraft..."));
+                    await LocalInstallVanillaAsync(versions);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ProjetInfo.AppLanguage.Text("Could not install the server: ", "Impossible d’installer le serveur : ") + ex.Message, "Installation", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return false;
+                }
+                await RecordServerTypeAsync(ServerRegistry.TypeVanilla, versions);
+                return true;
+            }
+
             if (!await EnsureShellResponsiveAsync())
             {
                 MessageBox.Show(ProjetInfo.AppLanguage.Text("The transfer finished, but SSH is not responding. Check the connection and try again.", "Le transfert est terminé, mais SSH ne répond pas. Vérifiez la connexion et réessayez."), ProjetInfo.AppLanguage.Text("SSH Connection", "Connexion SSH"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1017,6 +1036,8 @@ namespace ProjetInfo
 
         private async Task<bool> EnsureJavaRuntimeAsync(int requiredJavaMajor)
         {
+            if (HostMode.IsLocal)
+                return await LocalEnsureJavaAsync(requiredJavaMajor);
             string marker = "__JAVA_RUNTIME_READY__" + Guid.NewGuid().ToString("N");
             string password = QuoteShellArgument(Form_connection.MotDePasseGlobal ?? string.Empty);
             string sudoPassword = "printf '%s\\n' " + password + " | sudo -S ";
@@ -1143,6 +1164,13 @@ namespace ProjetInfo
                 }
                 if (modpackUpdateMode)
                     await EnsureRemoteServerStoppedAsync();
+                if (HostMode.IsLocal)
+                {
+                    string hint = null;
+                    try { hint = GetModpackMinecraftVersion(localPath); }
+                    catch (Exception hintException) when (hintException is IOException || hintException is InvalidDataException) { }
+                    LocalRememberPack(hint, fallback?.LoaderKind, fallback?.LoaderVersion);
+                }
                 if (!await UploadSelectedFolderAsync(localPath, verifyLocalModpack: false,
                     finalizeServerFiles: false, prepareStartupScripts: false, preserveServerConfiguration: modpackUpdateMode,
                     recordFabricModInventory: fabricServerPack))
@@ -1809,6 +1837,7 @@ namespace ProjetInfo
                 SetMinecraftVersionStatus(ProjetInfo.AppLanguage.Text("Uploading the prepared server files...", "Transfert des fichiers serveur préparés..."));
                 SetTransferStatus(ProjetInfo.AppLanguage.Text("Preparing server file upload...", "Préparation du transfert des fichiers serveur..."), 0);
                 string remoteDirectory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                LocalRememberPack(release.GameVersions == null ? null : release.GameVersions.FirstOrDefault(v => Regex.IsMatch(v ?? "", @"^\d+\.\d+(\.\d+)?$")), preparedPack.LoaderKind, preparedPack.LoaderVersion);
                 if (preparedPack.RequiresGeneratedLoader || preparedPack.WindowsInstaller != null)
                 {
                     if (modpackUpdateMode)
@@ -2895,6 +2924,8 @@ namespace ProjetInfo
 
         private async Task<bool> PrepareServerScriptsAsync(string remoteDirectory = null)
         {
+            if (HostMode.IsLocal)
+                return await LocalPrepareScriptsAsync(remoteDirectory);
             string marker = "__SERVER_SCRIPTS_READY__" + Guid.NewGuid().ToString("N");
             string changeDirectory = string.IsNullOrWhiteSpace(remoteDirectory) ? string.Empty : "cd -- " + QuoteShellArgument(remoteDirectory) + " && ";
             const string prepare = "if [ ! -f start.sh ] && [ -f run.sh ]; then mv -- run.sh start.sh || exit 1; fi; if [ -f start.sh ]; then dos2unix start.sh && chmod +x -- start.sh; else echo '[Error] Neither start.sh nor run.sh was found' >&2; exit 1; fi";
@@ -4058,6 +4089,8 @@ namespace ProjetInfo
 
         private async Task EnsureWineAsync(bool needs32Bit)
         {
+            if (HostMode.IsLocal)
+                return;
             SetTransferStatus(ProjetInfo.AppLanguage.Text("Checking Wine on Ubuntu...", "Vérification de Wine sur Ubuntu..."), 0);
             string password = Form_connection.MotDePasseGlobal;
             var info = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
@@ -4133,6 +4166,15 @@ namespace ProjetInfo
 
         private async Task CompleteFallbackInstallationAsync(string remoteDirectory, PreparedServerPack pack)
         {
+            if (HostMode.IsLocal)
+            {
+                string localDirectory = LocalServerPath(remoteDirectory);
+                if (File.Exists(Path.Combine(localDirectory, "start.bat")) || File.Exists(Path.Combine(localDirectory, "run.bat")))
+                    return;
+                SetTransferStatus(ProjetInfo.AppLanguage.Text("Installing the mod loader on this PC...", "Installation du chargeur de mods sur ce PC..."), 0);
+                await LocalInstallLoaderAsync(remoteDirectory, pack.LoaderKind, pack.LoaderVersion);
+                return;
+            }
             if (pack.WindowsInstaller != null)
             {
                 await EnsureRemoteServerStoppedAsync();
@@ -4195,6 +4237,11 @@ namespace ProjetInfo
         // Mise à jour avec nouveau chargeur : l'ancien lanceur est mis de côté, le nouveau est généré, puis les arguments JVM sont restaurés.
         private async Task UpdateWithNewLoaderAsync(string remoteDirectory, PreparedServerPack pack)
         {
+            if (HostMode.IsLocal)
+            {
+                await LocalUpdateWithNewLoaderAsync(remoteDirectory, pack);
+                return;
+            }
             string stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
             string dir = QuoteShellArgument(remoteDirectory);
             string suffix = ".serverhome-old-" + stamp;
@@ -4225,6 +4272,11 @@ namespace ProjetInfo
 
         private static async Task<bool> HasRemoteLauncherAsync(string directory)
         {
+            if (HostMode.IsLocal)
+            {
+                string localDirectory = HostMode.ToWindows(directory);
+                return File.Exists(Path.Combine(localDirectory, "start.bat")) || File.Exists(Path.Combine(localDirectory, "run.bat"));
+            }
             var info = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
                 new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal)) { Timeout = TimeSpan.FromSeconds(15) };
             return await Task.Run(() =>
@@ -4249,6 +4301,8 @@ namespace ProjetInfo
         private static async Task EnsureFallbackDestinationAsync(string remoteDirectory)
         {
             await EnsureRemoteServerStoppedAsync();
+            if (HostMode.IsLocal)
+                return;
             var info = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
                 new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal));
             await Task.Run(() =>
@@ -4271,6 +4325,11 @@ namespace ProjetInfo
 
         private async Task<bool> EnsureModLoaderAndStartupScriptAsync(string remoteDirectory, string loaderKind, string loaderVersion)
         {
+            if (HostMode.IsLocal)
+            {
+                await LocalInstallLoaderAsync(remoteDirectory, loaderKind, loaderVersion);
+                return true;
+            }
             string remoteScript = remoteDirectory.TrimEnd('/') + "/.serverhome-modloader-" + Guid.NewGuid().ToString("N") + ".sh";
             var connectionInfo = new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
                 new PasswordAuthenticationMethod(Form_connection.Nom_serveur, Form_connection.MotDePasseGlobal));
@@ -4315,6 +4374,8 @@ namespace ProjetInfo
         // Vérifie la session SSH après SFTP et tente de la relancer si nécessaire.
         private async Task<bool> EnsureShellResponsiveAsync()
         {
+            if (HostMode.IsLocal)
+                return true;
             var connectionForm = Application.OpenForms.OfType<Form_connection>().FirstOrDefault();
             for (int attempt = 0; attempt < 4; attempt++)
             {
@@ -4350,6 +4411,8 @@ namespace ProjetInfo
         // Exécute une commande distante et attend son marqueur de fin jusqu’au délai maximal.
         private async Task<bool> RunShellCommandAndWaitAsync(string command, string marker, int timeoutMs)
         {
+            if (HostMode.IsLocal)
+                return await LocalRunShellAsync(command);
             var completion = new TaskCompletionSource<bool>();
             string failureMarker = marker + "_FAILED";
             DataReceivedEventHandler handler = null;

@@ -50,7 +50,7 @@ namespace ProjetInfo
 
         private static readonly Regex QuotedPattern = new Regex(@"'(?:[^']|'\\'')*'");
 
-        private static List<string> QuotedArguments(string text)
+        internal static List<string> QuotedArguments(string text)
         {
             return QuotedPattern.Matches(text).Cast<Match>().Select(m => Arguments(m.Value)[0]).ToList();
         }

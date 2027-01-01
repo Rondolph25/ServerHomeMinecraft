@@ -431,7 +431,8 @@ namespace ProjetInfo
         }
 
         // Installe le serveur dans « directory ». vanillaServerUrl n'est utilisé que pour Vanilla (adresse du JAR officiel de Mojang).
-        internal static async Task InstallAsync(LocalSoftware software, string minecraft, string directory, string vanillaServerUrl, Action<string> status)
+        // loaderVersion (facultatif) impose la version exacte de Fabric, Forge ou NeoForge, comme l'exige un modpack.
+        internal static async Task InstallAsync(LocalSoftware software, string minecraft, string directory, string vanillaServerUrl, Action<string> status, string loaderVersion = null)
         {
             int java = LocalJava.RequiredMajor(minecraft);
             string javaExe = await LocalJava.EnsureAsync(java, status);
@@ -450,16 +451,23 @@ namespace ProjetInfo
                     launcher = "-jar server.jar nogui";
                     break;
                 case LocalSoftware.Fabric:
-                    await DownloadFabricAsync(minecraft, Path.Combine(directory, "fabric-server-launch.jar"), status);
+                    await DownloadFabricAsync(minecraft, Path.Combine(directory, "fabric-server-launch.jar"), status, loaderVersion);
                     launcher = "-jar fabric-server-launch.jar nogui";
                     break;
                 default:
-                    launcher = await InstallForgeFamilyAsync(software, minecraft, directory, javaExe, status);
+                    launcher = await InstallForgeFamilyAsync(software, minecraft, directory, javaExe, status, loaderVersion);
                     break;
             }
 
             LocalServerFiles.EnsureMemoryArguments(directory);
             new LocalServerMeta { Software = software.ToString().ToLowerInvariant(), Minecraft = minecraft, Java = java }.Write(directory);
+            WriteStartScript(directory, launcher, java);
+        }
+
+        // Écrit start.bat pour un lanceur déjà présent (ex. fabric-server-launch.jar fourni par un modpack).
+        internal static void WriteLauncher(string directory, string launcher, int java)
+        {
+            LocalServerFiles.EnsureMemoryArguments(directory);
             WriteStartScript(directory, launcher, java);
         }
 
@@ -523,11 +531,13 @@ namespace ProjetInfo
             }
         }
 
-        private static async Task DownloadFabricAsync(string minecraft, string destination, Action<string> status)
+        private static async Task DownloadFabricAsync(string minecraft, string destination, Action<string> status, string loaderVersion = null)
         {
             status(AppLanguage.Text("Looking for Fabric...", "Recherche de Fabric..."));
             string loaders = await LocalDownloads.GetStringAsync("https://meta.fabricmc.net/v2/versions/loader/" + Uri.EscapeDataString(minecraft));
-            Match loader = Regex.Match(loaders, "\"loader\"\\s*:\\s*\\{[^{}]*?\"version\"\\s*:\\s*\"(?<v>[^\"]+)\"\\s*,\\s*\"stable\"\\s*:\\s*true");
+            Match loader = string.IsNullOrWhiteSpace(loaderVersion)
+                ? Regex.Match(loaders, "\"loader\"\\s*:\\s*\\{[^{}]*?\"version\"\\s*:\\s*\"(?<v>[^\"]+)\"\\s*,\\s*\"stable\"\\s*:\\s*true")
+                : Regex.Match(loaders, "\"loader\"\\s*:\\s*\\{[^{}]*?\"version\"\\s*:\\s*\"(?<v>" + Regex.Escape(loaderVersion.Trim()) + ")\"");
             string installers = await LocalDownloads.GetStringAsync("https://meta.fabricmc.net/v2/versions/installer");
             Match installer = Regex.Match(installers, "\"version\"\\s*:\\s*\"(?<v>[^\"]+)\"\\s*,\\s*\"stable\"\\s*:\\s*true");
             if (!loader.Success || !installer.Success)
@@ -540,17 +550,23 @@ namespace ProjetInfo
                     throw new InvalidDataException(AppLanguage.Text("The Fabric launcher is not a valid jar.", "Le lanceur Fabric n’est pas un jar valide."));
         }
 
-        private static async Task<string> InstallForgeFamilyAsync(LocalSoftware software, string minecraft, string directory, string javaExe, Action<string> status)
+        private static async Task<string> InstallForgeFamilyAsync(LocalSoftware software, string minecraft, string directory, string javaExe, Action<string> status, string loaderVersion = null)
         {
             string name, url;
             if (software == LocalSoftware.Forge)
             {
                 status(AppLanguage.Text("Looking for Forge...", "Recherche de Forge..."));
                 string promos = await LocalDownloads.GetStringAsync("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json");
-                Match version = Regex.Match(promos, "\"" + Regex.Escape(minecraft) + "-recommended\"\\s*:\\s*\"(?<v>[^\"]+)\"");
-                if (!version.Success) version = Regex.Match(promos, "\"" + Regex.Escape(minecraft) + "-latest\"\\s*:\\s*\"(?<v>[^\"]+)\"");
-                if (!version.Success) throw new InvalidOperationException(AppLanguage.Text("Forge is not available for Minecraft " + minecraft + ".", "Forge n’est pas disponible pour Minecraft " + minecraft + "."));
-                string full = minecraft + "-" + version.Groups["v"].Value;
+                string full;
+                if (!string.IsNullOrWhiteSpace(loaderVersion))
+                    full = loaderVersion.StartsWith(minecraft + "-", StringComparison.Ordinal) ? loaderVersion.Trim() : minecraft + "-" + loaderVersion.Trim();
+                else
+                {
+                    Match version = Regex.Match(promos, "\"" + Regex.Escape(minecraft) + "-recommended\"\\s*:\\s*\"(?<v>[^\"]+)\"");
+                    if (!version.Success) version = Regex.Match(promos, "\"" + Regex.Escape(minecraft) + "-latest\"\\s*:\\s*\"(?<v>[^\"]+)\"");
+                    if (!version.Success) throw new InvalidOperationException(AppLanguage.Text("Forge is not available for Minecraft " + minecraft + ".", "Forge n’est pas disponible pour Minecraft " + minecraft + "."));
+                    full = minecraft + "-" + version.Groups["v"].Value;
+                }
                 name = "forge-" + full + "-installer.jar";
                 url = "https://maven.minecraftforge.net/net/minecraftforge/forge/" + full + "/" + name;
             }
@@ -559,10 +575,16 @@ namespace ProjetInfo
                 status(AppLanguage.Text("Looking for NeoForge...", "Recherche de NeoForge..."));
                 List<string> all = await NeoForgeVersionsAsync();
                 var candidates = all.Where(v => NeoForgeMinecraft(v) == minecraft).ToList();
-                if (candidates.Count == 0) throw new InvalidOperationException(AppLanguage.Text("NeoForge is not available for Minecraft " + minecraft + ".", "NeoForge n’est pas disponible pour Minecraft " + minecraft + "."));
-                // Les versions finales (sans « -beta ») passent avant les préversions.
-                string best = candidates.OrderByDescending(v => v.IndexOf('-') < 0).ThenBy(v => 0)
-                    .ThenByDescending(v => v, Comparer<string>.Create((a, b) => CompareMinecraft(a.Split('-')[0], b.Split('-')[0]))).First();
+                string best;
+                if (!string.IsNullOrWhiteSpace(loaderVersion))
+                    best = loaderVersion.Trim();
+                else
+                {
+                    if (candidates.Count == 0) throw new InvalidOperationException(AppLanguage.Text("NeoForge is not available for Minecraft " + minecraft + ".", "NeoForge n’est pas disponible pour Minecraft " + minecraft + "."));
+                    // Les versions finales (sans « -beta ») passent avant les préversions.
+                    best = candidates.OrderByDescending(v => v.IndexOf('-') < 0).ThenBy(v => 0)
+                        .ThenByDescending(v => v, Comparer<string>.Create((a, b) => CompareMinecraft(a.Split('-')[0], b.Split('-')[0]))).First();
+                }
                 name = "neoforge-" + best + "-installer.jar";
                 url = "https://maven.neoforged.net/releases/net/neoforged/neoforge/" + best + "/" + name;
             }

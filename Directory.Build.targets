@@ -34,6 +34,8 @@
     <Compile Include="$(MSBuildProjectDirectory)\LocalServerSession.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\LocalScripts.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\LocalScripts.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Form_choix_versions.Local.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Form_choix_versions.Local.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\FoliaSetup.sh" />
