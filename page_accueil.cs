@@ -259,6 +259,21 @@ namespace ProjetInfo
             };
             advancedPage.Controls.Add(bedrock);
             ProfileSession.Restrict(bedrock, ProfilePermission.InstallSoftware);
+            var publicAccess = new Button { Text = AppLanguage.Text("Public access", "Accès public"), Location = new Point(24, 550), Size = new Size(180, 32) };
+            publicAccess.Click += (sender, e) =>
+            {
+                string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                try
+                {
+                    using (var dialog = new PublicAccessDialog(directory, Nom)) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open public access: ", "Impossible d’ouvrir l’accès public : ") + ex.Message, AppLanguage.Text("Public access", "Accès public"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            advancedPage.Controls.Add(publicAccess);
+            ProfileSession.Restrict(publicAccess, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);

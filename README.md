@@ -96,6 +96,12 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - Après un premier démarrage (Geyser crée sa configuration), le bouton **Utiliser la connexion Floodgate** règle `auth-type: floodgate` dans `plugins/Geyser-Spigot/config.yml` (copie `config.yml.serverhome-bak` conservée) : les joueurs Bedrock n'ont alors pas besoin de compte Java.
 - **Limites** : le port **UDP 19132** doit être ouvert (pare-feu de l'hébergeur, et `sudo ufw allow 19132/udp` si ufw est actif) ; ServerHome ne le fait pas. Non testé sur un vrai serveur Ubuntu ; mods Forge/Fabric non gérés.
 
+### 🌐 Accès public (facultatif)
+- Page **Avancé → Accès public** : aide **facultative** pour que des joueurs se connectent depuis Internet. Elle est **en lecture seule** : rien n'est modifié sur le serveur ni dans votre DNS.
+- Elle lit le port (`server-port`), vérifie que le serveur écoute (et pas seulement sur `127.0.0.1`), détecte l'IP publique (demandée à `api.ipify.org` par le serveur), signale un serveur derrière une box/CGNAT, l'état d'`ufw`, et teste une connexion TCP depuis votre PC.
+- Elle affiche l'**adresse à partager** et, si vous saisissez un nom de domaine, génère les enregistrements **A/AAAA** (+ **SRV** `_minecraft._tcp` si le port n'est pas 25565) à créer chez votre registrar, ainsi que les commandes `sudo ufw allow` (TCP, et UDP Bedrock si Geyser est installé) à lancer vous-même.
+- **Limites** : pas de tunnel (playit.gg non inclus) ; le test UDP de Bedrock est impossible ; un test depuis le même réseau local que le serveur peut être trompeur. Non disponible en mode local. Non testé de bout en bout sur un vrai serveur Ubuntu (mot de passe SSH requis).
+
 ### 📱 Application Android (télécommande)
 Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
@@ -144,7 +150,7 @@ ServerHomeMinecraft/
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, global)
+├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, accès public, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
 ```
