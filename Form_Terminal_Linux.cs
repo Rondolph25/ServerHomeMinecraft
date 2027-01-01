@@ -1,5 +1,8 @@
 ﻿using ProjetInfo;
 using Renci.SshNet;
+using SshClient = ProjetInfo.SshClient;
+using SftpClient = ProjetInfo.SftpClient;
+using SshCommand = ProjetInfo.SshCommand;
 using System;
 using System.Diagnostics;
 using System.IO;

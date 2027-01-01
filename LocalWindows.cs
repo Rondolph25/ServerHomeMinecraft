@@ -446,8 +446,8 @@ namespace ProjetInfo
             ram.Maximum = Math.Max(ram.Minimum, safeRam);
             ram.Enabled = !serveurEnCours && safeRam >= ram.Minimum;
             ramLimitStatus.Text = safeRam < ram.Minimum
-                ? AppLanguage.Text("This PC has less than 10.5 GiB available for a safe server allocation.", "Ce PC dispose de moins de 10,5 Gio pour une allocation sûre au serveur.")
-                : AppLanguage.Text("Maximum server RAM: ", "RAM maximale du serveur : ") + safeRam.ToString("0.0", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB (10 GiB reserved for Windows).", " Gio (10 Gio réservés à Windows).");
+                ? AppLanguage.Text("This PC has less than 8.5 GiB available for a safe server allocation.", "Ce PC dispose de moins de 8,5 Gio pour une allocation sûre au serveur.")
+                : AppLanguage.Text("Maximum server RAM: ", "RAM maximale du serveur : ") + safeRam.ToString("0.0", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB (8 GiB reserved for Windows).", " Gio (8 Gio réservés à Windows).");
             deleteWorld.Enabled = !serveurEnCours;
             Text = AppLanguage.Text("Server Settings", "Paramètres du serveur");
             ClientSize = new Size(580, 510);
@@ -609,7 +609,7 @@ namespace ProjetInfo
         {
             if (ram.Enabled && ram.Value > LocalServerFiles.GetMaximumSafeRamGiB())
             {
-                MessageBox.Show(this, AppLanguage.Text("The selected RAM exceeds the current limit after reserving 10 GiB for Windows.", "La RAM sélectionnée dépasse la limite actuelle après réservation de 10 Gio pour Windows."), AppLanguage.Text("RAM Limit", "Limite de RAM"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, AppLanguage.Text("The selected RAM exceeds the current limit after reserving 8 GiB for Windows.", "La RAM sélectionnée dépasse la limite actuelle après réservation de 8 Gio pour Windows."), AppLanguage.Text("RAM Limit", "Limite de RAM"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             string worldName = world.Text.Trim();
@@ -1108,7 +1108,7 @@ namespace ProjetInfo
         {
             decimal safeRam = GetMaximumSafeRamGiB();
             if (safeRam < 0.5M)
-                return AppLanguage.Text("This PC needs at least 10.5 GiB of physical memory to allocate 0.5 GiB to the server while reserving 10 GiB for Windows.", "Ce PC nécessite au moins 10,5 Gio de mémoire physique pour allouer 0,5 Gio au serveur tout en réservant 10 Gio à Windows.");
+                return AppLanguage.Text("This PC needs at least 8.5 GiB of physical memory to allocate 0.5 GiB to the server while reserving 8 GiB for Windows.", "Ce PC nécessite au moins 8,5 Gio de mémoire physique pour allouer 0,5 Gio au serveur tout en réservant 8 Gio à Windows.");
 
             // Contrôler les arguments JVM dans les deux emplacements possibles, pas uniquement dans les paramètres affichés.
             var allocationPattern = new Regex(@"-(?<kind>Xmx|Xms)(?<amount>[0-9]+(?:\.[0-9]+)?)(?<unit>[kKmMgG]?)", RegexOptions.IgnoreCase);
@@ -1130,7 +1130,7 @@ namespace ProjetInfo
                         default: amount /= 1073741824M; break;
                     }
                     if (amount > safeRam)
-                        return AppLanguage.Text("The server requests ", "Le serveur demande ") + amount.ToString("0.##", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB of JVM memory, but the current limit is ", " Gio de mémoire JVM, mais la limite actuelle est de ") + safeRam.ToString("0.0", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB with 10 GiB reserved for Windows. Reduce the -Xmx/-Xms values in the server startup files or server settings.", " Gio avec 10 Gio réservés à Windows. Réduisez les valeurs -Xmx/-Xms dans les fichiers de démarrage ou les paramètres du serveur.");
+                        return AppLanguage.Text("The server requests ", "Le serveur demande ") + amount.ToString("0.##", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB of JVM memory, but the current limit is ", " Gio de mémoire JVM, mais la limite actuelle est de ") + safeRam.ToString("0.0", CultureInfo.InvariantCulture) + AppLanguage.Text(" GiB with 8 GiB reserved for Windows. Reduce the -Xmx/-Xms values in the server startup files or server settings.", " Gio avec 8 Gio réservés à Windows. Réduisez les valeurs -Xmx/-Xms dans les fichiers de démarrage ou les paramètres du serveur.");
                 }
             }
             return null;
@@ -1176,13 +1176,24 @@ namespace ProjetInfo
             }
         }
 
+        // Mémoire laissée à Windows pour que le PC reste utilisable pendant que le serveur tourne.
+        internal const decimal WindowsReserveGiB = 8M;
+
+        internal static long TotalPhysicalKb()
+        {
+            var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
+            if (!GlobalMemoryStatusEx(memory))
+                throw new InvalidOperationException(AppLanguage.Text("Windows could not report total physical memory.", "Windows n’a pas pu indiquer la mémoire physique totale."));
+            return (long)(memory.TotalPhysical / 1024UL);
+        }
+
         internal static decimal GetMaximumSafeRamGiB()
         {
             var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
             if (!GlobalMemoryStatusEx(memory))
                 throw new InvalidOperationException(AppLanguage.Text("Windows could not report total physical memory.", "Windows n’a pas pu indiquer la mémoire physique totale."));
             decimal totalGiB = memory.TotalPhysical / 1073741824M;
-            decimal safeGiB = Math.Max(0M, totalGiB - 10M);
+            decimal safeGiB = Math.Max(0M, totalGiB - WindowsReserveGiB);
             return Math.Min(256M, Math.Floor(safeGiB * 2M) / 2M);
         }
 

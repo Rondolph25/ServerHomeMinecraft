@@ -130,7 +130,7 @@ namespace ProjetInfo
             if (!sftp.Exists(directory)) { report.AppendLine(AppLanguage.Text("No advancements folder (Minecraft before 1.12).", "Aucun dossier de succès (Minecraft d’avant la 1.12).")); return; }
             int read = 0, flagged = 0;
             var rows = new List<string>();
-            foreach (SftpFile file in sftp.ListDirectory(directory).Where(f => f.IsRegularFile && Regex.IsMatch(f.Name, @"\A[0-9a-fA-F\-]{36}\.json\z") && f.Length <= MaxBytes).Take(MaxFiles))
+            foreach (ISftpFile file in sftp.ListDirectory(directory).Where(f => f.IsRegularFile && Regex.IsMatch(f.Name, @"\A[0-9a-fA-F\-]{36}\.json\z") && f.Length <= MaxBytes).Take(MaxFiles))
             {
                 string uuid = file.Name.Substring(0, 36), name;
                 if (!names.TryGetValue(uuid, out name) || !Regex.IsMatch(name, @"\A[A-Za-z0-9_]{1,16}\z")) continue;
@@ -193,7 +193,7 @@ namespace ProjetInfo
                 .OrderByDescending(f => f.LastWriteTimeUtc).Take(MaxFiles).ToList();
             if (files.Count == 0) { report.AppendLine(AppLanguage.Text("No crash in the last 30 days.", "Aucun crash dans les 30 derniers jours.")); return; }
             var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (SftpFile file in files)
+            foreach (ISftpFile file in files)
             {
                 string text;
                 try { text = Encoding.UTF8.GetString(AntiCheatAnalysis.Download(sftp, file.FullName)); }

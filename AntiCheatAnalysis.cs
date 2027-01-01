@@ -97,7 +97,7 @@ namespace ProjetInfo
             if (!sftp.Exists(dir)) return counts;
             var candidates = sftp.ListDirectory(dir).Where(f => f.IsRegularFile && (f.Name == "latest.log" || Regex.IsMatch(f.Name, @"\A[\w.\-]+\.log\.gz\z")))
                 .OrderByDescending(f => f.LastWriteTimeUtc).Take(maxFiles).ToList();
-            foreach (SftpFile file in candidates)
+            foreach (ISftpFile file in candidates)
             {
                 bool compressed = file.Name.EndsWith(".gz", StringComparison.Ordinal);
                 if (compressed ? file.Length > MaxCompressedBytes : file.Length > MaxLogBytes) continue;
@@ -178,7 +178,7 @@ namespace ProjetInfo
             var nether = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
             var profiles = new List<AntiCheatProfile>();
             var files = sftp.ListDirectory(statsDirectory).Where(f => f.IsRegularFile && Regex.IsMatch(f.Name, @"\A[0-9a-fA-F\-]{36}\.json\z") && f.Length <= 10 * 1024 * 1024).Take(MaxStatsFiles).ToList();
-            foreach (SftpFile file in files)
+            foreach (ISftpFile file in files)
             {
                 string uuid = file.Name.Substring(0, 36);
                 PlayerStatisticsFile stats;

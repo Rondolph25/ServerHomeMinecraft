@@ -26,6 +26,12 @@
     <Compile Include="$(MSBuildProjectDirectory)\SshHub.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\LocalHosting.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\LocalHosting.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\HostLayer.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\HostLayer.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\LocalShell.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\LocalShell.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\LocalServerSession.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\LocalServerSession.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\FoliaSetup.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\FoliaSetup.sh" />

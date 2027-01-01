@@ -136,11 +136,33 @@ namespace ProjetInfo
             }
         }
 
+        // Mode local : diffuse une ligne comme si elle venait du shell distant.
+        internal static void RaiseLocalOutput(string line)
+        {
+            DataReceivedEventHandler handler = OutputReceivedBroadcast;
+            if (handler == null)
+                return;
+            var args = (DataReceivedEventArgs)Activator.CreateInstance(typeof(DataReceivedEventArgs),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+                null, new object[] { line }, null);
+            handler(null, args);
+        }
+
+        internal static void SetLocalConnected(bool connected)
+        {
+            IsConnected = connected;
+            manualDisconnectRequested = !connected;
+            ConnectionStateChanged?.Invoke(connected);
+        }
+
         // Envoie une commande au shell SSH et confirme son envoi dans la fenêtre appelante.
         public static bool SendCommand(string command, RichTextBox feedback, bool showCommandInOutput = true)
         {
             if (string.IsNullOrWhiteSpace(command))
                 return false;
+
+            if (HostMode.IsLocal)
+                return LocalShell.Interactive(command, feedback, showCommandInOutput);
 
             Process process = CmdInfos;
             if (process == null)
@@ -257,6 +279,8 @@ namespace ProjetInfo
         {
             try
             {
+                if (HostMode.IsLocal)
+                    return true;
                 if (CmdInfos == null || CmdInfos.HasExited)
                     return false;
 

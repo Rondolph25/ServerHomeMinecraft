@@ -593,7 +593,7 @@ namespace ProjetInfo
             {
                 try
                 {
-                    using (var sftp = new Renci.SshNet.SftpClient(Endpoint.Connection) { OperationTimeout = TimeSpan.FromSeconds(15) })
+                    using (var sftp = new SftpClient(Endpoint.Connection) { OperationTimeout = TimeSpan.FromSeconds(15) })
                     using (var store = new AntiCheatStore(Endpoint))
                     {
                         sftp.Connect();
