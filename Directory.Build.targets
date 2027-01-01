@@ -22,8 +22,8 @@
     <EmbeddedResource Include="$(MSBuildProjectDirectory)\CpuAffinity.sh">
       <LogicalName>ServerHome.CpuAffinity.sh</LogicalName>
     </EmbeddedResource>
-    <Compile Remove="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs" />
-    <Compile Include="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\BedrockDialog.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\RestrictedAccess.cs;$(MSBuildProjectDirectory)\RestrictedConsoleForm.cs;$(MSBuildProjectDirectory)\RestrictedAccountsDialog.cs;$(MSBuildProjectDirectory)\BedrockCrossplay.cs;$(MSBuildProjectDirectory)\BedrockDialog.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\RestrictedCtl.sh" />
     <EmbeddedResource Include="$(MSBuildProjectDirectory)\RestrictedCtl.sh">
       <LogicalName>ServerHome.RestrictedCtl.sh</LogicalName>

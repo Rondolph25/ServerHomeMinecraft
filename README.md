@@ -90,6 +90,12 @@ Sans Ubuntu, ServerHome peut **héberger les serveurs directement sur votre PC**
 - Les redirections de ports, X11 et l'agent SSH sont interdits pour ce compte **si** `/etc/ssh/sshd_config.d` est actif (Ubuntu récent) ; sinon ServerHome le signale.
 - **Limites** : un modérateur peut lancer n'importe quelle commande console Minecraft (y compris `op`, `stop`). Les scripts sont vérifiés en syntaxe et dans un faux environnement (Git Bash) mais **pas encore sur un vrai Ubuntu**. Non disponible en mode local ni dans l'application Android.
 
+### 🎮 Jeu Bedrock (Geyser + Floodgate)
+- Page **Avancé → Jeu Bedrock (crossplay)** : installe **Geyser** et **Floodgate** sur un serveur **Paper / Spigot / Purpur arrêté**, pour que des joueurs Bedrock (téléphone, console, Windows 10/11) rejoignent votre serveur Java.
+- Les jars viennent du site officiel **GeyserMC** (`download.geysermc.org`) et sont vérifiés avec la somme **SHA-256** publiée, puis installés par le même circuit sécurisé que les autres plugins (serveur arrêté, type et version vérifiés, aucun fichier écrasé).
+- Après un premier démarrage (Geyser crée sa configuration), le bouton **Utiliser la connexion Floodgate** règle `auth-type: floodgate` dans `plugins/Geyser-Spigot/config.yml` (copie `config.yml.serverhome-bak` conservée) : les joueurs Bedrock n'ont alors pas besoin de compte Java.
+- **Limites** : le port **UDP 19132** doit être ouvert (pare-feu de l'hébergeur, et `sudo ufw allow 19132/udp` si ufw est actif) ; ServerHome ne le fait pas. Non testé sur un vrai serveur Ubuntu ; mods Forge/Fabric non gérés.
+
 ### 📱 Application Android (télécommande)
 Le dossier [`ServerHomeMobile`](ServerHomeMobile) contient une application **.NET MAUI (Android)** au même style visuel, qui pilote un serveur **Ubuntu via SSH** depuis un téléphone :
 - connexion SSH (hôte, port, utilisateur, mot de passe **gardé en mémoire uniquement**), clé d'hôte vérifiée à la première connexion puis refusée si elle change ;
@@ -138,7 +144,7 @@ ServerHomeMinecraft/
 ├── AntiCheatCollectors/    Sources Java et jars des collecteurs anti-triche
 ├── Scripts/, Scriptsh/     Scripts et fichiers de configuration d'installation de serveur
 ├── ServerHomeMobile/       Application Android (.NET MAUI) de contrôle à distance
-├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, global)
+├── Tests/                  Tests PowerShell (anti-triche, alertes, inventaire, profils, comptes restreints, Bedrock, global)
 ├── Directory.Build.targets Enregistrement des sources et ressources embarquées
 └── ServerHome.sln
 ```

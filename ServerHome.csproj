@@ -197,6 +197,10 @@
     <Compile Include="CrashAnalyzer.cs" />
     <Compile Include="InventoryEditor.cs" />
     <Compile Include="ServerProfiles.cs" />
+    <Compile Include="BedrockCrossplay.cs" />
+    <Compile Include="BedrockDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="RestrictedAccess.cs" />
     <Compile Include="RestrictedConsoleForm.cs">
       <SubType>Form</SubType>

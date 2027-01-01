@@ -244,6 +244,21 @@ namespace ProjetInfo
             };
             advancedPage.Controls.Add(restrictedButton);
             ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
+            var bedrock = new Button { Text = AppLanguage.Text("Bedrock crossplay", "Jeu Bedrock (crossplay)"), Location = new Point(24, 506), Size = new Size(180, 32) };
+            bedrock.Click += (sender, e) =>
+            {
+                string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+                try
+                {
+                    using (var dialog = new BedrockDialog(directory, Nom)) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open Bedrock crossplay: ", "Impossible d’ouvrir le jeu Bedrock : ") + ex.Message, AppLanguage.Text("Bedrock crossplay", "Jeu Bedrock (crossplay)"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            advancedPage.Controls.Add(bedrock);
+            ProfileSession.Restrict(bedrock, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);
@@ -2636,6 +2651,23 @@ namespace ProjetInfo
                 catch (IOException ex) { Form_connection.LogToFile("Could not remove temporary plugin file: " + ex.Message); }
                 catch (UnauthorizedAccessException ex) { Form_connection.LogToFile("Could not remove temporary plugin file: " + ex.Message); }
             }
+        }
+
+        // Installe un plugin Bukkit/Paper déjà téléchargé ET vérifié (somme de contrôle) par l'appelant, avec les mêmes garde-fous que les extensions recommandées.
+        internal static async Task<string> InstallVerifiedPluginAsync(string directory, string localJar, string filename, string pluginName, string pluginVersion, IProgress<string> progress)
+        {
+            if (!Regex.IsMatch(filename ?? "", @"^[A-Za-z0-9_.+-]+\.jar$")) throw new InvalidDataException(AppLanguage.Text("Invalid plugin filename.", "Nom de fichier du plugin invalide."));
+            progress?.Report(AppLanguage.Text("Checking server software and version...", "Vérification du logiciel serveur et de sa version..."));
+            var state = await Task.Run(() => new RemoteServerSession(directory).Status());
+            if (state != "STOPPED") throw new InvalidOperationException(AppLanguage.Text("Stop the server before installing ", "Arrêtez le serveur avant d’installer ") + pluginName + AppLanguage.Text("; its state is ", " ; son état est ") + state + ".");
+            ServerDetectionResult detected = await Task.Run(() => DetectServer(directory));
+            if (!string.IsNullOrEmpty(detected.Error) || detected.LogIsStale || detected.InferredFromLauncher
+                || (detected.Loader != "Paper" && detected.Loader != "Spigot" && detected.Loader != "Purpur") || string.IsNullOrEmpty(detected.Version))
+                throw new InvalidOperationException(AppLanguage.Text("Geyser and Floodgate need a Paper, Spigot or Purpur server, and its type and version must be verifiable in the current startup log. ", "Geyser et Floodgate demandent un serveur Paper, Spigot ou Purpur dont le type et la version sont vérifiables dans le journal de démarrage actuel. ") + detected.Error);
+            using (var archive = ZipFile.OpenRead(localJar)) ValidateServerArchive(archive, detected.Loader);
+            progress?.Report(AppLanguage.Text("Checking installed extensions and transferring ", "Vérification des extensions installées et transfert de ") + pluginName + "...");
+            await Task.Run(() => UploadPlugin(directory, localJar, filename, detected.Loader, detected.Version, detected.LaunchFiles, false, pluginName));
+            return AppLanguage.Text("Installed ", "Installé : ") + pluginName + " " + pluginVersion + AppLanguage.Text(" for ", " pour ") + detected.Loader + " / Minecraft " + detected.Version + ".";
         }
 
         private static string ReadFabricLoaderVersion(string directory, string minecraftVersion)
