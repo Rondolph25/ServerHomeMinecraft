@@ -25,6 +25,8 @@
     <EmbeddedResource Include="$(MSBuildProjectDirectory)\Scripts\ScheduledTasks.sh">
       <LogicalName>ServerHome.ScheduledTasks.sh</LogicalName>
     </EmbeddedResource>
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Forms\SectionCard.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Forms\SectionCard.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\CpuAffinity.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\Source\Features\CpuAffinity.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\CpuAffinity.sh" />

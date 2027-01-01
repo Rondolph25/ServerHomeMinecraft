@@ -144,22 +144,32 @@ namespace ProjetInfo
         private void InitializeAdvancedPage()
         {
             var advancedPage = new Panel { Dock = DockStyle.Fill, Visible = false, AutoScroll = true };
-            var title = new Label { Text = AppLanguage.Text("Advanced server configuration", "Configuration avancée du serveur"), Location = new Point(24, 24), AutoSize = true };
-            var back = new Button { Text = AppLanguage.Text("Back", "Retour"), Name = "btn_retour", Location = new Point(24, 65), Size = new Size(145, 32) };
+            var title = new PageHeader(AppLanguage.Text("Advanced server configuration", "Configuration avancée du serveur"), AppLanguage.Text("Tools for this server, grouped by topic.", "Les outils de ce serveur, classés par thème.")) { Location = new Point(24, 14) };
+            var back = new Button { Text = AppLanguage.Text("Back", "Retour"), Name = "btn_retour", Location = new Point(751, 20), Size = new Size(145, 32) };
             var open = new Button { Text = AppLanguage.Text("Advanced options", "Options avancées"), Location = new Point(754, 56), Size = new Size(145, 32) };
-            Control[] advancedControls = { btn_plugins, btn_update_modpack };
-            for (int i = 0; i < advancedControls.Length; i++)
-            {
-                Control control = advancedControls[i];
-                control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-                control.Location = new Point(24, 110 + i * 44);
-                control.Size = new Size(180, 32);
-                advancedPage.Controls.Add(control);
-            }
+            var serverCard = new SectionCard(AppLanguage.Text("Server", "Serveur"));
+            var performanceCard = new SectionCard(AppLanguage.Text("Performance and diagnosis", "Performances et diagnostic"));
+            var accessCard = new SectionCard(AppLanguage.Text("Backups, automation and access", "Sauvegardes, automatisation et accès"));
+            var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 232, ColumnCount = 5, RowCount = 1 };
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 16F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 16F));
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            foreach (SectionCard card in new[] { serverCard, performanceCard, accessCard }) { card.Dock = DockStyle.Fill; card.Margin = new Padding(0); }
+            cards.Controls.Add(serverCard, 0, 0);
+            cards.Controls.Add(performanceCard, 2, 0);
+            cards.Controls.Add(accessCard, 4, 0);
+            advancedPage.Padding = new Padding(24, 72, 24, 16);
+            advancedPage.Resize += (sender, e) => back.Left = Math.Max(24, advancedPage.ClientSize.Width - back.Width - 24);
             pluginAvailabilityLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            pluginAvailabilityLabel.Location = new Point(220, 110);
-            pluginAvailabilityLabel.Size = new Size(400, 80);
-            var scheduledRestart = new Button { Text = AppLanguage.Text("Automatic restart", "Redémarrage automatique"), Location = new Point(24, 198), Size = new Size(180, 32) };
+            pluginAvailabilityLabel.Dock = DockStyle.Top;
+            pluginAvailabilityLabel.Height = 44;
+            pluginAvailabilityLabel.Padding = new Padding(0, 12, 0, 0);
+            advancedPage.Controls.Add(pluginAvailabilityLabel);
+            advancedPage.Controls.Add(cards);
+            var scheduledRestart = new Button { Text = AppLanguage.Text("Automatic restart", "Redémarrage automatique") };
             scheduledRestart.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -172,8 +182,7 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open automatic restart: ", "Impossible d’ouvrir le redémarrage automatique : ") + ex.Message, AppLanguage.Text("Automatic restart", "Redémarrage automatique"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(scheduledRestart);
-            var serverBackups = new Button { Text = AppLanguage.Text("Server backups", "Sauvegardes du serveur"), Location = new Point(24, 242), Size = new Size(180, 32) };
+            var serverBackups = new Button { Text = AppLanguage.Text("Server backups", "Sauvegardes du serveur") };
             serverBackups.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -186,8 +195,7 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open server backups: ", "Impossible d’ouvrir les sauvegardes du serveur : ") + ex.Message, AppLanguage.Text("Server backups", "Sauvegardes du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(serverBackups);
-            var folia = new Button { Text = AppLanguage.Text("Multi-core (Folia)", "Multicœur (Folia)"), Location = new Point(24, 286), Size = new Size(180, 32) };
+            var folia = new Button { Text = AppLanguage.Text("Multi-core (Folia)", "Multicœur (Folia)") };
             folia.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -200,21 +208,7 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open Folia: ", "Impossible d’ouvrir Folia : ") + ex.Message, AppLanguage.Text("Multi-core (Folia)", "Multicœur (Folia)"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(folia);
-            var alerts = new Button { Text = AppLanguage.Text("Alerts (webhook)", "Alertes (webhook)"), Location = new Point(24, 330), Size = new Size(180, 32) };
-            alerts.Click += (sender, e) =>
-            {
-                try
-                {
-                    using (var dialog = new AlertsDialog()) dialog.ShowDialog(this);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(this, AppLanguage.Text("Could not open alerts: ", "Impossible d’ouvrir les alertes : ") + ex.Message, AppLanguage.Text("Alerts", "Alertes"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            };
-            advancedPage.Controls.Add(alerts);
-            var crashDiagnosis = new Button { Text = AppLanguage.Text("Crash diagnosis", "Diagnostic des plantages"), Location = new Point(24, 374), Size = new Size(180, 32) };
+            var crashDiagnosis = new Button { Text = AppLanguage.Text("Crash diagnosis", "Diagnostic des plantages") };
             crashDiagnosis.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -227,32 +221,7 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open the crash diagnosis: ", "Impossible d’ouvrir le diagnostic : ") + ex.Message, AppLanguage.Text("Crash diagnosis", "Diagnostic des plantages"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(crashDiagnosis);
-            var profilesButton = new Button { Text = AppLanguage.Text("ServerHome profiles", "Profils ServerHome"), Location = new Point(24, 418), Size = new Size(180, 32) };
-            profilesButton.Click += (sender, e) =>
-            {
-                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
-                using (var dialog = new ProfilesDialog()) dialog.ShowDialog(this);
-            };
-            advancedPage.Controls.Add(profilesButton);
-            ProfileSession.Restrict(profilesButton, ProfilePermission.ManageProfiles);
-            var restrictedButton = new Button { Text = AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints"), Location = new Point(24, 462), Size = new Size(180, 32) };
-            restrictedButton.Click += (sender, e) =>
-            {
-                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
-                try
-                {
-                    using (var dialog = new RestrictedAccountsDialog()) dialog.ShowDialog(this);
-                }
-                catch (Exception ex)
-                {
-                    Form_connection.LogToFile("Restricted accounts dialog: " + ex);
-                    MessageBox.Show(this, AppLanguage.Text("Could not open restricted accounts: ", "Impossible d’ouvrir les comptes restreints : ") + ex.Message, AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            };
-            advancedPage.Controls.Add(restrictedButton);
-            ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
-            var bedrock = new Button { Text = AppLanguage.Text("Bedrock crossplay", "Jeu Bedrock (crossplay)"), Location = new Point(24, 506), Size = new Size(180, 32) };
+            var bedrock = new Button { Text = AppLanguage.Text("Bedrock crossplay", "Jeu Bedrock (crossplay)") };
             bedrock.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -265,9 +234,8 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open Bedrock crossplay: ", "Impossible d’ouvrir le jeu Bedrock : ") + ex.Message, AppLanguage.Text("Bedrock crossplay", "Jeu Bedrock (crossplay)"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(bedrock);
             ProfileSession.Restrict(bedrock, ProfilePermission.InstallSoftware);
-            var publicAccess = new Button { Text = AppLanguage.Text("Public access", "Accès public"), Location = new Point(24, 550), Size = new Size(180, 32) };
+            var publicAccess = new Button { Text = AppLanguage.Text("Public access", "Accès public") };
             publicAccess.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -280,9 +248,8 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not open public access: ", "Impossible d’ouvrir l’accès public : ") + ex.Message, AppLanguage.Text("Public access", "Accès public"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            advancedPage.Controls.Add(publicAccess);
             ProfileSession.Restrict(publicAccess, ProfilePermission.ServerSettings);
-            var scheduledTasks = new Button { Text = AppLanguage.Text("Scheduled tasks", "Tâches planifiées"), Location = new Point(24, 594), Size = new Size(180, 32) };
+            var scheduledTasks = new Button { Text = AppLanguage.Text("Scheduled tasks", "Tâches planifiées") };
             scheduledTasks.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -296,16 +263,14 @@ namespace ProjetInfo
                     MessageBox.Show(this, ex.Message, AppLanguage.Text("Scheduled tasks", "Tâches planifiées"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
-            advancedPage.Controls.Add(scheduledTasks);
             ProfileSession.Restrict(scheduledTasks, ProfilePermission.ServerSettings);
-            var performance = new Button { Text = AppLanguage.Text("Performance history", "Historique des performances"), Location = new Point(24, 638), Size = new Size(180, 32) };
+            var performance = new Button { Text = AppLanguage.Text("Performance history", "Historique des performances") };
             performance.Click += (sender, e) =>
             {
                 try { using (var dialog = new PerformanceHistoryDialog(PerformanceIdentity(), Nom)) dialog.ShowDialog(this); }
                 catch (Exception ex) { MessageBox.Show(this, ex.Message, AppLanguage.Text("Performance history", "Historique des performances"), MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             };
-            advancedPage.Controls.Add(performance);
-            var configEditor = new Button { Text = AppLanguage.Text("Config files", "Fichiers de config"), Location = new Point(24, 682), Size = new Size(180, 32) };
+            var configEditor = new Button { Text = AppLanguage.Text("Config files", "Fichiers de config") };
             configEditor.Click += (sender, e) =>
             {
                 string directory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
@@ -318,16 +283,24 @@ namespace ProjetInfo
                     MessageBox.Show(this, ex.Message, AppLanguage.Text("Config files", "Fichiers de config"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
-            advancedPage.Controls.Add(configEditor);
             ProfileSession.Restrict(configEditor, ProfilePermission.ServerSettings);
+            serverCard.AddButton(btn_plugins);
+            serverCard.AddButton(btn_update_modpack);
+            serverCard.AddButton(configEditor);
+            serverCard.AddButton(bedrock);
+            performanceCard.AddButton(folia);
+            performanceCard.AddButton(performance);
+            performanceCard.AddButton(crashDiagnosis);
+            accessCard.AddButton(serverBackups);
+            accessCard.AddButton(scheduledRestart);
+            accessCard.AddButton(scheduledTasks);
+            accessCard.AddButton(publicAccess);
             ProfileSession.Restrict(btn_plugins, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(btn_update_modpack, ProfilePermission.InstallSoftware);
             ProfileSession.Restrict(scheduledRestart, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(serverBackups, ProfilePermission.Backups);
             ProfileSession.Restrict(folia, ProfilePermission.ServerSettings);
-            ProfileSession.Restrict(alerts, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(crashDiagnosis, ProfilePermission.InstallSoftware);
-            advancedPage.Controls.Add(pluginAvailabilityLabel);
             advancedPage.Controls.Add(title);
             advancedPage.Controls.Add(back);
             Controls.Add(advancedPage);

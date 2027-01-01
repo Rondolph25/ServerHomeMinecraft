@@ -25,10 +25,58 @@ namespace ProjetInfo
         public Form_selection()
         {
             InitializeComponent();
-            var cpuAffinity = new Button { Text = AppLanguage.Text("CPU core distribution", "Répartition des cœurs"), Location = new Point(444, 182), Size = new Size(270, 35) };
+            var cpuAffinity = new Button { Text = AppLanguage.Text("CPU core distribution", "Répartition des cœurs") };
             cpuAffinity.Click += (sender, e) => { using (var dialog = new CpuAffinityDialog()) dialog.ShowDialog(this); };
-            Controls.Add(cpuAffinity);
+            var profilesButton = new Button { Text = AppLanguage.Text("ServerHome profiles", "Profils ServerHome") };
+            profilesButton.Click += (sender, e) =>
+            {
+                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
+                try
+                {
+                    using (var dialog = new ProfilesDialog()) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open profiles: ", "Impossible d’ouvrir les profils : ") + ex.Message, AppLanguage.Text("ServerHome profiles", "Profils ServerHome"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            var restrictedButton = new Button { Text = AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints") };
+            restrictedButton.Click += (sender, e) =>
+            {
+                if (!ProfileSession.Require(this, ProfilePermission.ManageProfiles)) return;
+                try
+                {
+                    using (var dialog = new RestrictedAccountsDialog()) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    Form_connection.LogToFile("Restricted accounts dialog: " + ex);
+                    MessageBox.Show(this, AppLanguage.Text("Could not open restricted accounts: ", "Impossible d’ouvrir les comptes restreints : ") + ex.Message, AppLanguage.Text("Restricted Linux accounts", "Comptes Linux restreints"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            var alerts = new Button { Text = AppLanguage.Text("Alerts (webhook)", "Alertes (webhook)") };
+            alerts.Click += (sender, e) =>
+            {
+                try
+                {
+                    using (var dialog = new AlertsDialog()) dialog.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Could not open alerts: ", "Impossible d’ouvrir les alertes : ") + ex.Message, AppLanguage.Text("Alerts", "Alertes"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            var administration = new SectionCard(AppLanguage.Text("ServerHome administration", "Administration ServerHome")) { Location = new Point(437, 240) };
+            administration.AddButton(profilesButton);
+            administration.AddButton(restrictedButton);
+            administration.AddButton(alerts);
+            administration.AddButton(cpuAffinity);
+            administration.FitToButtons(272);
+            Controls.Add(administration);
             UiTheme.Apply(this);
+            ProfileSession.Restrict(profilesButton, ProfilePermission.ManageProfiles);
+            ProfileSession.Restrict(restrictedButton, ProfilePermission.ManageProfiles);
+            ProfileSession.Restrict(alerts, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(cpuAffinity, ProfilePermission.ServerSettings);
             ProfileSession.Restrict(btn_creation, ProfilePermission.ManageServers);
             ProfileSession.Restrict(btn_delete, ProfilePermission.ManageServers);
