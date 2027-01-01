@@ -14,6 +14,8 @@ namespace ProjetInfo
         internal string Id;
         internal string Quantity;
         internal string Details;
+        internal string Container;
+        internal int SlotNumber = int.MinValue;
     }
 
     internal sealed class PlayerDataDetails
@@ -111,7 +113,7 @@ namespace ProjetInfo
                     if (budget <= 0) break;
                 }
                 if (budget <= 0) details.AppendLine(AppLanguage.Text("Additional data omitted (display limit).", "Données supplémentaires omises (limite d’affichage)."));
-                result.Items.Add(new PlayerInventoryItem { Group = group, Slot = place, Id = DisplayValue(id), Quantity = quantity, Details = details.ToString() });
+                result.Items.Add(new PlayerInventoryItem { Group = group, Slot = place, Id = DisplayValue(id), Quantity = quantity, Details = details.ToString(), Container = key, SlotNumber = slotNumber });
             }
         }
 

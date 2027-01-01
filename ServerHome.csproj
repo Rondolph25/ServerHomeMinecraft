@@ -162,6 +162,10 @@
     <Compile Include="AdditionalTranslations.cs" />
     <Compile Include="AdminStorage.cs" />
     <Compile Include="AdvancedPropertiesEditor.cs" />
+    <Compile Include="AlertCenter.cs" />
+    <Compile Include="AlertsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="AntiCheat.cs" />
     <Compile Include="AntiCheatAdvanced.cs" />
     <Compile Include="AntiCheatAnalysis.cs" />
@@ -177,10 +181,6 @@
     <Compile Include="AntiCheatProfiles.cs" />
     <Compile Include="AntiCheatRegister.cs" />
     <Compile Include="AntiCheatStore.cs" />
-    <Compile Include="AlertCenter.cs" />
-    <Compile Include="AlertsDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="AntiCheatTrend.cs" />
     <Compile Include="AntiCheatUniversal.cs" />
     <Compile Include="AppLanguage.cs" />
@@ -190,12 +190,13 @@
     <Compile Include="AutomaticRestart.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="CrashAnalyzer.cs" />
-    <Compile Include="CrashDiagnosticsDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="CommonTranslations.cs" />
     <Compile Include="CpuAffinity.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="CrashAnalyzer.cs" />
+    <Compile Include="InventoryEditor.cs" />
+    <Compile Include="CrashDiagnosticsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="EmbeddedServerFiles.cs" />
@@ -294,6 +295,11 @@
     <Content Include="AntiCheatCollectors\forge1201\src\main\java\org\serverhome\telemetry\forge\ForgeCombatEvidence.java" />
     <Content Include="AntiCheatCollectors\forge1201\src\main\java\org\serverhome\telemetry\forge\ForgeMovementContext.java" />
     <Content Include="AntiCheatCollectors\forge1201\src\test\java\org\serverhome\telemetry\Forge1201SignalTest.java" />
+    <Content Include="AntiCheatCollectors\legacy\src\common\java\org\serverhome\telemetry\Collector.java" />
+    <Content Include="AntiCheatCollectors\legacy\src\common\java\org\serverhome\telemetry\legacy\LegacyAccess.java" />
+    <Content Include="AntiCheatCollectors\legacy\src\common\java\org\serverhome\telemetry\legacy\LegacyCore.java" />
+    <Content Include="AntiCheatCollectors\legacy\src\forge1122\java\org\serverhome\telemetry\forge\Forge1122Collector.java" />
+    <Content Include="AntiCheatCollectors\legacy\src\forge1710\java\org\serverhome\telemetry\forge\Forge1710Collector.java" />
     <Content Include="AntiCheatCollectors\neoforge\src\nf204\java\org\serverhome\telemetry\neoforge\NeoForgeCollector.java" />
     <Content Include="AntiCheatCollectors\neoforge\src\nf206\java\org\serverhome\telemetry\neoforge\NeoForgeCollector.java" />
     <Content Include="AntiCheatCollectors\paper\src\main\java\org\serverhome\telemetry\paper\FoliaScheduling.java" />
@@ -334,6 +340,11 @@
     <None Include="AntiCheatCollectors\forge1201\settings.gradle" />
     <None Include="AntiCheatCollectors\forge1201\src\main\resources\META-INF\mods.toml" />
     <None Include="AntiCheatCollectors\forge1201\src\main\resources\serverhome-collector.properties" />
+    <None Include="AntiCheatCollectors\legacy\build.ps1" />
+    <None Include="AntiCheatCollectors\legacy\src\forge1122\resources\mcmod.info" />
+    <None Include="AntiCheatCollectors\legacy\src\forge1122\resources\serverhome-collector.properties" />
+    <None Include="AntiCheatCollectors\legacy\src\forge1710\resources\mcmod.info" />
+    <None Include="AntiCheatCollectors\legacy\src\forge1710\resources\serverhome-collector.properties" />
     <None Include="AntiCheatCollectors\neoforge-ng\build.gradle" />
     <None Include="AntiCheatCollectors\neoforge\src\nf204\resources\META-INF\mods.toml" />
     <None Include="AntiCheatCollectors\neoforge\src\nf204\resources\serverhome-collector.properties" />
@@ -369,6 +380,7 @@
     </None>
     <None Include="ServerBackup.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
+    <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
     <None Include="Tests\Global.Tests.ps1" />
   </ItemGroup>

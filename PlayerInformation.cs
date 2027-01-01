@@ -93,6 +93,13 @@ namespace ProjetInfo
         private readonly TextBox inventoryDetails = CreateReadOnlyText();
         private readonly Button fetchIcons = new Button { Dock = DockStyle.Fill, Text = AppLanguage.Text("Save item icons on this computer (mods and Minecraft)", "Enregistrer les icônes sur cet ordinateur (mods et Minecraft)") };
         private PlayerDataDetails lastInventoryData;
+        private PlayerInventoryItem selectedInventoryItem;
+        private bool editing;
+        private readonly Button removeItem = new Button { Width = 250, Height = 30, Text = AppLanguage.Text("Remove selected item", "Supprimer l’objet sélectionné") };
+        private readonly Button addItem = new Button { Width = 200, Height = 30, Text = AppLanguage.Text("Add an item...", "Ajouter un objet...") };
+        private readonly Button clearInventory = new Button { Width = 250, Height = 30, Text = AppLanguage.Text("Clear whole inventory", "Vider tout l’inventaire") };
+        // Fourni par la page du serveur ; si absent, la fenêtre demande à l’utilisateur si le joueur est connecté.
+        internal Func<string, bool> IsPlayerConnected { get; set; }
         private PlayerDetails currentDetails;
         private bool inventoryShown, statisticsShown, advancementsShown;
         private TabControl tabs;
@@ -120,15 +127,24 @@ namespace ProjetInfo
             layout.Controls.Add(playerPanel, 0, 0);
             tabs = new TabControl { Dock = DockStyle.Fill };
             AddTab(tabs, AppLanguage.Text("Overview", "Vue d’ensemble"), summary);
-            var inventoryLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 };
+            var inventoryLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1 };
             inventoryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            inventoryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             inventoryLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
             inventoryLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+            var editRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+            editRow.Controls.Add(removeItem);
+            editRow.Controls.Add(addItem);
+            editRow.Controls.Add(clearInventory);
             inventoryLayout.Controls.Add(fetchIcons, 0, 0);
-            inventoryLayout.Controls.Add(inventory, 0, 1);
-            inventoryLayout.Controls.Add(inventoryDetails, 0, 2);
+            inventoryLayout.Controls.Add(editRow, 0, 1);
+            inventoryLayout.Controls.Add(inventory, 0, 2);
+            inventoryLayout.Controls.Add(inventoryDetails, 0, 3);
             fetchIcons.Click += async (sender, e) => await FetchIconsAsync();
-            inventory.ItemSelected += item => ShowInventoryDetails(item);
+            removeItem.Click += async (sender, e) => await EditInventoryAsync(InventoryEditKind.RemoveItem);
+            addItem.Click += async (sender, e) => await EditInventoryAsync(InventoryEditKind.AddItem);
+            clearInventory.Click += async (sender, e) => await EditInventoryAsync(InventoryEditKind.ClearAll);
+            inventory.ItemSelected += item => { selectedInventoryItem = item; ShowInventoryDetails(item); };
             inventoryTab = AddTab(tabs, AppLanguage.Text("Inventory", "Inventaire"), inventoryLayout);
             statisticsTab = AddTab(tabs, AppLanguage.Text("Statistics", "Statistiques"), statistics);
             advancementsTab = AddTab(tabs, AppLanguage.Text("Advancements", "Progrès"), advancements);
@@ -432,6 +448,108 @@ namespace ProjetInfo
             finally { if (!IsDisposed && !Disposing) download.Enabled = true; }
         }
 
+        private void SetEditButtons(bool enabled)
+        {
+            if (IsDisposed || Disposing) return;
+            removeItem.Enabled = addItem.Enabled = clearInventory.Enabled = enabled;
+        }
+
+        private async Task EditInventoryAsync(InventoryEditKind kind)
+        {
+            if (editing) return;
+            var player = players.SelectedItem as PlayerCacheRecord;
+            if (player == null) { status.Text = AppLanguage.Text("Select a player first.", "Sélectionnez d’abord un joueur."); return; }
+            if (!InventoryEditor.IsValidPlayerName(player.Name)) { status.Text = AppLanguage.Text("This player name cannot be used in a command.", "Ce nom de joueur ne peut pas être utilisé dans une commande."); return; }
+            string itemId = null;
+            int count = 1;
+            if (kind == InventoryEditKind.RemoveItem)
+            {
+                var selected = selectedInventoryItem;
+                if (selected == null || string.IsNullOrEmpty(selected.Id)) { status.Text = AppLanguage.Text("Select an item in the list first.", "Sélectionnez d’abord un objet dans la liste."); return; }
+                if (selected.Container != "Inventory") { status.Text = AppLanguage.Text("Only the player inventory can be edited, not the Ender chest.", "Seul l’inventaire du joueur peut être modifié, pas le coffre de l’Ender."); return; }
+                itemId = selected.Id;
+                if (InventoryEditor.NormalizeItemId(itemId) != itemId) { status.Text = AppLanguage.Text("This item identifier cannot be used in a command.", "Cet identifiant d’objet ne peut pas être utilisé dans une commande."); return; }
+            }
+            editing = true;
+            SetEditButtons(false);
+            try
+            {
+                string state = await Task.Run(() => new RemoteServerSession(directory).Status());
+                if (IsDisposed || Disposing) return;
+                bool running = state == "MANAGED" || state == "EXTERNAL";
+                bool online = false;
+                if (running)
+                {
+                    var provider = IsPlayerConnected;
+                    online = provider != null ? provider(player.Name)
+                        : MessageBox.Show(this, AppLanguage.Text("The server is running. Is " + player.Name + " connected right now?", "Le serveur est démarré. " + player.Name + " est-il connecté en ce moment ?"), AppLanguage.Text("Inventory", "Inventaire"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+                }
+                if (kind == InventoryEditKind.AddItem)
+                {
+                    var suggestions = lastInventoryData == null ? new List<string>() : lastInventoryData.Items.Select(i => i.Id).ToList();
+                    if (!InventoryEditor.AskItem(this, player.Name, suggestions, online ? InventoryEditor.MaxOnlineCount : InventoryEditor.MaxOfflineCount, out itemId, out count)) return;
+                }
+                string question = kind == InventoryEditKind.ClearAll
+                    ? AppLanguage.Text("Permanently delete the WHOLE inventory of " + player.Name + " (hotbar, armor, off hand)?", "Supprimer définitivement TOUT l’inventaire de " + player.Name + " (barre rapide, armure, main secondaire) ?")
+                    : kind == InventoryEditKind.RemoveItem
+                        ? AppLanguage.Text("Remove every stack of " + itemId + " from the inventory of " + player.Name + "?", "Retirer toutes les piles de " + itemId + " de l’inventaire de " + player.Name + " ?")
+                        : AppLanguage.Text("Give " + count + " x " + itemId + " to " + player.Name + "?", "Donner " + count + " x " + itemId + " à " + player.Name + " ?");
+                question += online
+                    ? AppLanguage.Text("\n\nThe player is connected: the change is made with a server command.", "\n\nLe joueur est connecté : la modification passe par une commande du serveur.")
+                    : AppLanguage.Text("\n\nThe player is offline: the saved file will be edited (a backup copy is kept next to it)." + (running ? " If the player is actually connected, the change will be overwritten when he leaves." : ""), "\n\nLe joueur est hors ligne : son fichier de sauvegarde sera modifié (une copie de secours est conservée à côté)." + (running ? " S’il est en réalité connecté, la modification sera écrasée à sa déconnexion." : ""));
+                if (MessageBox.Show(this, question, AppLanguage.Text("Inventory", "Inventaire"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                string message;
+                if (online)
+                {
+                    string command = kind == InventoryEditKind.ClearAll ? InventoryEditor.ClearAllCommand(player.Name)
+                        : kind == InventoryEditKind.RemoveItem ? InventoryEditor.ClearItemCommand(player.Name, itemId)
+                        : InventoryEditor.GiveCommand(player.Name, itemId, count);
+                    message = await Task.Run(() => InventoryEditor.SendOnline(directory, command))
+                        + AppLanguage.Text(" The list below refreshes after the next world save.", " La liste ci-dessous sera à jour après la prochaine sauvegarde du monde.");
+                }
+                else
+                {
+                    string uuid = player.Uuid, id = itemId;
+                    int amount = count;
+                    message = await Task.Run(() =>
+                    {
+                        using (var lease = SshHub.Sftp(Connection(), 15))
+                            return InventoryEditor.EditOffline(lease.Client, directory, uuid, tree =>
+                            {
+                                if (kind == InventoryEditKind.ClearAll)
+                                {
+                                    int cleared = InventoryEditor.ClearInventory(tree);
+                                    return AppLanguage.Text("Inventory cleared (" + cleared + " stacks removed).", "Inventaire vidé (" + cleared + " piles supprimées).");
+                                }
+                                if (kind == InventoryEditKind.RemoveItem)
+                                {
+                                    int removed = InventoryEditor.RemoveItem(tree, id);
+                                    if (removed == 0) throw new InvalidOperationException(AppLanguage.Text("This item is no longer in the saved inventory.", "Cet objet n’est plus dans l’inventaire enregistré."));
+                                    return AppLanguage.Text(removed + " stack(s) removed.", removed + " pile(s) supprimée(s).");
+                                }
+                                int slot = InventoryEditor.AddItem(tree, id, amount);
+                                return AppLanguage.Text("Item added in slot " + slot + ".", "Objet ajouté à l’emplacement " + slot + ".");
+                            });
+                    });
+                }
+                Form_connection.LogToFile("Inventory edit (" + kind + ") for " + player.Name + ": " + message);
+                if (IsDisposed || Disposing) return;
+                ForgetSession(directory);
+                status.Text = message;
+                if (!online) await LoadSelectedAsync();
+            }
+            catch (Exception ex)
+            {
+                Form_connection.LogToFile("Inventory edit failed: " + ex.Message);
+                if (!IsDisposed && !Disposing)
+                {
+                    status.Text = AppLanguage.Text("Inventory not modified: ", "Inventaire non modifié : ") + ex.Message;
+                    MessageBox.Show(this, status.Text, AppLanguage.Text("Inventory", "Inventaire"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            finally { editing = false; SetEditButtons(true); }
+        }
+
         private static ConnectionInfo Connection()
         {
             return new ConnectionInfo(Form_connection.IP, Form_connection.Nom_serveur,
@@ -650,6 +768,7 @@ namespace ProjetInfo
         private void ShowInventory(PlayerDataDetails data, string message)
         {
             lastInventoryData = data;
+            selectedInventoryItem = null;
             inventoryDetails.Text = AppLanguage.Text("Select an item to see its identifier and technical details. These are last saved values, not necessarily live.", "Sélectionnez un objet pour voir son identifiant et ses détails techniques. Il s’agit des dernières données enregistrées, pas nécessairement en temps réel.");
             if (data == null)
             {

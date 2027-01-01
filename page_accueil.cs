@@ -283,7 +283,7 @@ namespace ProjetInfo
                     MessageBox.Show(this, AppLanguage.Text("Could not load storage settings: ", "Impossible de charger les paramètres de stockage : ") + ex.Message, AppLanguage.Text("History storage", "Stockage de l’historique"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            players.Click += (sender, e) => { using (var dialog = new PlayerInformationDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom)) dialog.ShowDialog(this); };
+            players.Click += (sender, e) => { using (var dialog = new PlayerInformationDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom) { IsPlayerConnected = name => connectedPlayers.Contains(name) }) dialog.ShowDialog(this); };
             commands.Click += (sender, e) => OpenCommandDashboard();
             world.Click += async (sender, e) => await DownloadWorldAsync(world);
             extensions.Click += (sender, e) => { using (var dialog = new SetupExtensionsDialog("/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom)) dialog.ShowDialog(this); };
