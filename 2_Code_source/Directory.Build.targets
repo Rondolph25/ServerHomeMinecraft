@@ -63,6 +63,8 @@
     <Compile Include="$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.Local.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\ServerIcon.cs;$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.ServerIcon.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\Source\Features\ServerIcon.cs;$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.ServerIcon.cs" />
+    <Compile Remove="$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.Installer.cs" />
+    <Compile Include="$(MSBuildProjectDirectory)\Source\Forms\Form_choix_versions.Installer.cs" />
     <Compile Remove="$(MSBuildProjectDirectory)\Source\Features\FoliaSetup.cs" />
     <Compile Include="$(MSBuildProjectDirectory)\Source\Features\FoliaSetup.cs" />
     <EmbeddedResource Remove="$(MSBuildProjectDirectory)\Scripts\FoliaSetup.sh" />

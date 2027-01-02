@@ -1127,20 +1127,22 @@ namespace ProjetInfo
                 if (fabricServerPack)
                     await ValidateAndPrepareFabricServerPackAsync(localPath);
 
-                string[] installerScripts = (fabricServerPack ? new string[0] : Directory.GetFiles(localPath, "*.sh", SearchOption.AllDirectories))
+                string[] candidateScripts = (fabricServerPack ? new string[0] : Directory.GetFiles(localPath, "*.sh", SearchOption.AllDirectories))
                     .Where(path => !string.Equals(Path.GetFileName(path), "start.sh", StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(Path.GetFileName(path), "run.sh", StringComparison.OrdinalIgnoreCase)
                         && !IsServerPackCreatorJavaHelper(path))
                     .OrderBy(path => string.Equals(Path.GetFileName(path), "startserver.sh", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                     .ThenBy(path => path, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
+                bool hasAdoptableLauncher = candidateScripts.Any(path => IsAdoptableLauncher(path) && string.Equals(Path.GetDirectoryName(path), localPath.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+                string[] installerScripts = ExcludeLauncherScripts(candidateScripts);
                 string remoteDirectory = "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
                 PreparedServerPack fallback = null;
                 string[] recognizedScripts = installerScripts.Where(IsRecognizedShellInstaller).ToArray();
                 string windowsInstaller = !fabricServerPack && recognizedScripts.Length == 0 ? FindWindowsInstaller(localPath) : null;
                 if (windowsInstaller != null)
                     installerScripts = recognizedScripts;
-                bool needsFallback = !fabricServerPack && installerScripts.Length == 0
+                bool needsFallback = !fabricServerPack && installerScripts.Length == 0 && !hasAdoptableLauncher
                     && !Directory.GetFiles(localPath, "start.sh", SearchOption.AllDirectories).Any()
                     && !Directory.GetFiles(localPath, "run.sh", SearchOption.AllDirectories).Any();
                 if (windowsInstaller != null || needsFallback)
@@ -1181,12 +1183,8 @@ namespace ProjetInfo
                 {
                     string relativeScript = GetRelativePath(localPath, script).Replace('\\', '/');
                     string marker = "__CUSTOM_MODPACK_INSTALLER_DONE__" + Guid.NewGuid().ToString("N");
-                    string command = "cd -- " + QuoteShellArgument(remoteDirectory)
-                        + " && script_dir=$(dirname -- " + QuoteShellArgument(relativeScript) + ")"
-                        + " && script_file=$(basename -- " + QuoteShellArgument(relativeScript) + ")"
-                        + " && cd -- \"$script_dir\""
-                        + " && " + (string.Equals(Path.GetFileName(script), "startserver.sh", StringComparison.OrdinalIgnoreCase) ? "ATM10_INSTALL_ONLY=true " : string.Empty)
-                        + "timeout --signal=TERM --kill-after=10s 900s bash -- \"$script_file\" </dev/null";
+                    bool installOnly;
+                    string command = BuildInstallerCommand(remoteDirectory, relativeScript, script, out installOnly);
                     AppendWorkflowMessage(ProjetInfo.AppLanguage.Text("Running custom modpack installer ", "Exécution du programme d’installation du modpack local ") + relativeScript + ".");
                     SetTransferStatus(ProjetInfo.AppLanguage.Text("Running modpack installer ", "Exécution du programme d’installation du modpack ") + Path.GetFileName(script) + "...", 0);
                     if (!await RunShellCommandAndWaitAsync(command, marker, 920000))
@@ -1863,13 +1861,8 @@ namespace ProjetInfo
                     {
                         string marker = "__MODPACK_INSTALLER_DONE__" + Guid.NewGuid().ToString("N");
                         string installerPath = script.Replace('\\', '/');
-                        bool isStartServerInstaller = string.Equals(Path.GetFileName(installerPath), "startserver.sh", StringComparison.OrdinalIgnoreCase);
-                        string installOnlyMode = isStartServerInstaller ? "ATM10_INSTALL_ONLY=true " : string.Empty;
-                        string installerCommand = "cd -- " + QuoteShellArgument(remoteDirectory)
-                            + " && script_dir=$(dirname -- " + QuoteShellArgument(installerPath) + ")"
-                            + " && script_file=$(basename -- " + QuoteShellArgument(installerPath) + ")"
-                            + " && cd -- \"$script_dir\""
-                            + " && " + installOnlyMode + "timeout --signal=TERM --kill-after=10s 900s bash -- \"$script_file\" </dev/null";
+                        bool isStartServerInstaller;
+                        string installerCommand = BuildInstallerCommand(remoteDirectory, installerPath, Path.Combine(localServerDirectory, installerPath.Replace('/', Path.DirectorySeparatorChar)), out isStartServerInstaller);
                         AppendWorkflowMessage(ProjetInfo.AppLanguage.Text("Running modpack script ", "Exécution du script du modpack ") + installerPath + ProjetInfo.AppLanguage.Text(" on Ubuntu", " sur Ubuntu") + (isStartServerInstaller ? ProjetInfo.AppLanguage.Text(" in install-only mode (the server will not start yet).", " en mode installation uniquement (le serveur ne démarrera pas encore).") : "."));
                         SetTransferStatus(ProjetInfo.AppLanguage.Text("Running modpack script ", "Exécution du script du modpack ") + Path.GetFileName(installerPath) + "...", 0);
                         if (!await RunShellCommandAndWaitAsync(installerCommand, marker, 920000))
@@ -2073,16 +2066,18 @@ namespace ProjetInfo
             if (string.Equals(project.Platform, "CurseForge", StringComparison.OrdinalIgnoreCase))
                 AppendWorkflowMessage(ProjetInfo.AppLanguage.Text("Using the author-published CurseForge server pack as-is; client-manifest mods will not be added or downloaded.", "Utilisation du pack serveur CurseForge publié par son auteur tel quel ; les mods du manifeste client ne seront ni ajoutés ni téléchargés."));
             SetTransferStatus(ProjetInfo.AppLanguage.Text("Extraction complete. Looking for server scripts...", "Extraction terminée. Recherche des scripts serveur..."), 100);
-            string[] shellScripts = Directory.GetFiles(serverDirectory, "*.sh", SearchOption.AllDirectories)
+            string[] candidateScripts = Directory.GetFiles(serverDirectory, "*.sh", SearchOption.AllDirectories)
                 .Where(path => !string.Equals(Path.GetFileName(path), "start.sh", StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(Path.GetFileName(path), "run.sh", StringComparison.OrdinalIgnoreCase)
                     && !IsServerPackCreatorJavaHelper(path))
                 .OrderBy(path => string.Equals(Path.GetFileName(path), "startserver.sh", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            string[] shellScripts = ExcludeLauncherScripts(candidateScripts);
 
             string launchScript = Directory.GetFiles(serverDirectory, "start.sh", SearchOption.AllDirectories).FirstOrDefault()
-                ?? Directory.GetFiles(serverDirectory, "run.sh", SearchOption.AllDirectories).FirstOrDefault();
+                ?? Directory.GetFiles(serverDirectory, "run.sh", SearchOption.AllDirectories).FirstOrDefault()
+                ?? candidateScripts.FirstOrDefault(IsAdoptableLauncher);
             string[] recognizedScripts = shellScripts.Where(IsRecognizedShellInstaller).ToArray();
             string windowsInstaller = recognizedScripts.Length == 0 ? FindWindowsInstaller(serverDirectory) : null;
             if (windowsInstaller != null)
@@ -2933,8 +2928,7 @@ namespace ProjetInfo
                 return await LocalPrepareScriptsAsync(remoteDirectory);
             string marker = "__SERVER_SCRIPTS_READY__" + Guid.NewGuid().ToString("N");
             string changeDirectory = string.IsNullOrWhiteSpace(remoteDirectory) ? string.Empty : "cd -- " + QuoteShellArgument(remoteDirectory) + " && ";
-            const string prepare = "if [ ! -f start.sh ] && [ -f run.sh ]; then mv -- run.sh start.sh || exit 1; fi; if [ -f start.sh ]; then dos2unix start.sh && chmod +x -- start.sh; else echo '[Error] Neither start.sh nor run.sh was found' >&2; exit 1; fi";
-            return await RunShellCommandAndWaitAsync(changeDirectory + prepare, marker, 30000);
+            return await RunShellCommandAndWaitAsync(changeDirectory + PrepareLauncherShell, marker, 30000);
         }
 
         private static Tuple<string, string> DetectModLoader(string serverDirectory, string knownLoaderKind = null, string knownLoaderVersion = null)
