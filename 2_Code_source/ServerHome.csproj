@@ -408,7 +408,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="Scripts\ServerBackup.sh" />
-    <None Include="Scripts\ServerRepair.sh" />
+    <EmbeddedResource Include="Scripts\ServerRepair.sh">
+      <LogicalName>ServerHome.ServerRepair.sh</LogicalName>
+    </EmbeddedResource>
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
