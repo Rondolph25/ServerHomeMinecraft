@@ -159,8 +159,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="ServerHomeMobile\Pages\RepairTab.cs" />
-    <Compile Include="ServerHomeMobile\Services\ServerRepair.cs" />
     <Compile Include="Source\Local\LocalRepair.cs" />
     <Compile Include="Source\Translations\AdditionalTranslations.cs" />
     <Compile Include="Source\Features\AdminStorage.cs" />
