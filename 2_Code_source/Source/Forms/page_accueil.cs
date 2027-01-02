@@ -1291,6 +1291,25 @@ namespace ProjetInfo
                     if (!IsDisposed && Visible) MessageBox.Show(this, result == "MANAGED" ? AppLanguage.Text("This server already has a managed session; no second server was started.", "Ce serveur possède déjà une session gérée ; aucun second serveur n’a été lancé.") : AppLanguage.Text("A Java process is already using this directory. Stop the old server through its original console before starting it here.", "Un processus Java utilise déjà ce dossier. Arrêtez l’ancien serveur depuis sa console d’origine avant de le démarrer ici."), AppLanguage.Text("Server control", "Contrôle du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return false;
                 }
+                // Un serveur qui s'arrête en quelques secondes n'a pas vraiment démarré : on explique pourquoi au lieu de laisser une console vide.
+                await Task.Delay(4000);
+                string diagnosis = null;
+                try
+                {
+                    if (await Task.Run(() => serverSession.Status()) == "STOPPED")
+                        diagnosis = await Task.Run(() => serverSession.DiagnoseFailedStart());
+                }
+                catch (Exception) { }
+                if (diagnosis != null)
+                {
+                    if (!IsDisposed && Visible)
+                    {
+                        ShowRemoteTerminal();
+                        terminal_linux.AppendMessage("[ServerHome] " + AppLanguage.Text("The server stopped right after starting. Diagnosis:", "Le serveur s’est arrêté juste après son démarrage. Diagnostic :") + "\n" + diagnosis);
+                        MessageBox.Show(this, AppLanguage.Text("The server stopped right after starting.\n\n", "Le serveur s’est arrêté juste après son démarrage.\n\n") + diagnosis, AppLanguage.Text("Server control", "Contrôle du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    return false;
+                }
                 if (!IsDisposed && Visible) terminal_linux.UpdateServerState("MANAGED");
                 return true;
             }, AppLanguage.Text("Start requested. Check the console to confirm that Minecraft starts successfully.", "Démarrage demandé. Vérifiez dans la console que Minecraft démarre correctement."));
@@ -1839,7 +1858,10 @@ namespace ProjetInfo
         {
             if (HostMode.IsLocal) return LocalServerSession.For(directory).Start();
             string script = Prefix + Lock + "if " + HasSession + "; then echo MANAGED; exit 0; fi; " + DetectExternal
-                + "if [ -f \"$dir/start.sh\" ]; then script=./start.sh; elif [ -f \"$dir/run.sh\" ]; then script=./run.sh; else echo 'Neither start.sh nor run.sh was found.' >&2; exit 1; fi; "
+                // Même préparation qu'à l'installation : run.sh ou lanceur du pack adopté comme start.sh, fins de ligne corrigées, chmod +x, lanceur généré si besoin.
+                + "( cd \"$dir\" && " + Form_choix_versions.PrepareLauncherShell + " ) >/dev/null || exit 1; "
+                + "[ -f \"$dir/eula.txt\" ] || echo 'eula=true' > \"$dir/eula.txt\"; "
+                + "script=./start.sh; "
                 // Groupe de cœurs choisi dans « Répartition des cœurs » : ignoré s'il est absent ou invalide pour cette machine.
                 + "launch=\"bash $script\"; if [ -s \"$dir/.serverhome-cpus\" ] && command -v taskset >/dev/null 2>&1; then cpus=$(head -n 1 \"$dir/.serverhome-cpus\" | tr -d ' \\r'); case \"$cpus\" in ''|*[!0-9,-]*) ;; *) taskset -c \"$cpus\" true 2>/dev/null && launch=\"taskset -c $cpus bash $script\";; esac; fi; "
                 + "tmux new-session -d -s " + Quote(session) + " -c \"$dir\" \"$launch\" 9>&- || exit 1; echo STARTED";
@@ -1849,6 +1871,21 @@ namespace ProjetInfo
             finally { ForgetStatus(); }
             if (result != "STARTED" && result != "MANAGED" && result != "EXTERNAL") throw new InvalidDataException(AppLanguage.Text("Unexpected start response: ", "Réponse inattendue au démarrage : ") + result);
             return result;
+        }
+
+        // Lecture seule : explique pourquoi le serveur s'est arrêté juste après le démarrage (lanceur cassé, fichier manquant, Java absent...).
+        internal string DiagnoseFailedStart()
+        {
+            if (HostMode.IsLocal) return null;
+            string script = "dir=$(readlink -f -- " + Quote(directory) + ") || exit 1; cd \"$dir\" || exit 1; s=start.sh; [ -f \"$s\" ] || s=run.sh; "
+                + "if [ ! -f \"$s\" ]; then echo '" + AppLanguage.Text("No start.sh or run.sh found", "Aucun start.sh ni run.sh trouvé") + "'; else "
+                + "n=$(tr -cd '\\r' < \"$s\" | wc -c); [ \"$n\" -eq 0 ] || echo '" + AppLanguage.Text("Windows line endings (CRLF) in the launcher", "Fins de ligne Windows (CRLF) dans le lanceur") + "'; "
+                + "bash -n \"$s\" 2>&1 | head -n 3; "
+                + "for a in $(grep -o '@[^ \"]*' \"$s\" | tr -d '@'); do [ -f \"$a\" ] || echo \"" + AppLanguage.Text("Missing file: ", "Fichier manquant : ") + "$a\"; done; "
+                + "for j in $(grep -o '[A-Za-z0-9_./-]*\\.jar' \"$s\" | sort -u); do [ -f \"$j\" ] || echo \"" + AppLanguage.Text("Missing file: ", "Fichier manquant : ") + "$j\"; done; fi; "
+                + "if command -v java >/dev/null 2>&1; then echo \"Java : $(java -version 2>&1 | head -n 1)\"; else echo '" + AppLanguage.Text("Java was not found in the PATH", "Java introuvable dans le PATH") + "'; fi; "
+                + "echo \"--- $s\"; head -n 12 \"$s\" 2>/dev/null; exit 0";
+            return Execute(script, true).Trim();
         }
 
         internal void InstallUploadedMod(string temporaryPath, string destination, string launchPath, string launchHash, string logHash, string loaderSelectionPath, string loaderSelectionHash)

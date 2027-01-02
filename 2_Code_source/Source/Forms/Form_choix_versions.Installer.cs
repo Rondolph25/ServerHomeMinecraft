@@ -95,7 +95,7 @@ namespace ProjetInfo
         }
 
         // Prépare start.sh : renomme run.sh, adopte un lanceur du pack (launch.sh, startserver.sh...) ou en génère un pour Forge/NeoForge/Fabric.
-        private const string PrepareLauncherShell =
+        internal const string PrepareLauncherShell =
             "if [ ! -f start.sh ] && [ -f run.sh ]; then mv -- run.sh start.sh || exit 1; fi; "
             + "if [ ! -f start.sh ]; then launcher=$(find . -maxdepth 1 -type f -iregex '\\./\\(startserver\\|start[-_]server\\|serverstart\\|server[-_]start\\|launchserver\\|launch[-_]server\\|launch\\|startup\\)\\.sh' | head -n 1); "
             + "if [ -n \"$launcher\" ]; then printf '#!/bin/bash\\ncd \"$(dirname \"$0\")\" || exit 1\\nexec bash \"./%s\" \"$@\"\\n' \"$(basename \"$launcher\")\" > start.sh || exit 1; echo \"[ServerHome] start.sh created from $(basename \"$launcher\")\"; fi; fi; "
