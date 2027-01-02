@@ -1630,6 +1630,80 @@ namespace ProjetInfo
             return Tuple.Create(kind, version, minecraft, match.Value);
         }
 
+        // variables.txt (ServerPackCreator, All the Mods) : MODLOADER, MODLOADER_VERSION, MINECRAFT_VERSION.
+        internal static Tuple<string, string, string> ParseVariablesLoader(string variables)
+        {
+            if (string.IsNullOrEmpty(variables)) return null;
+            string Read(string name)
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(variables, @"(?m)^\s*" + name + @"\s*=\s*[""']?(?<value>[^""'\r\n#]+?)[""']?\s*$");
+                return match.Success ? match.Groups["value"].Value.Trim() : null;
+            }
+            string loader = (Read("MODLOADER") ?? string.Empty).ToLowerInvariant(), version = Read("MODLOADER_VERSION"), minecraft = Read("MINECRAFT_VERSION");
+            if ((loader != "forge" && loader != "neoforge") || version == null) return null;
+            if (minecraft == null || !Version.TryParse(minecraft, out _)) minecraft = Form_choix_versions.InferMinecraftVersionFromLoader(loader, version);
+            if (minecraft == null) return null;
+            if (loader == "forge" && version.StartsWith(minecraft + "-", StringComparison.Ordinal)) version = version.Substring(minecraft.Length + 1);
+            return Tuple.Create(loader, version, minecraft);
+        }
+
+        // Cherche Forge/NeoForge dans libraries/ ; sans bibliothèque (pas encore installée), utilise variables.txt.
+        private static Tuple<string, string, string> PickForgeFamilyLoader(SftpClient sftp, string root, string combined, string variables)
+        {
+            var candidates = new List<Tuple<string, string, string>>();
+            foreach (var source in new[] { Tuple.Create("forge", "/libraries/net/minecraftforge/forge"), Tuple.Create("neoforge", "/libraries/net/neoforged/neoforge"), Tuple.Create("forge", "/libraries/net/neoforged/forge") })
+            {
+                string folder = root + source.Item2;
+                if (!sftp.Exists(folder)) continue;
+                foreach (var entry in sftp.ListDirectory(folder))
+                {
+                    if (!entry.IsDirectory || !System.Text.RegularExpressions.Regex.IsMatch(entry.Name, @"\A[0-9][0-9A-Za-z.+_-]*\z")) continue;
+                    if (!sftp.Exists(entry.FullName + "/unix_args.txt") && !sftp.Exists(entry.FullName + "/win_args.txt")) continue;
+                    string minecraft = Form_choix_versions.InferMinecraftVersionFromLoader(source.Item1, entry.Name);
+                    if (minecraft == null) continue;
+                    string version = source.Item1 == "forge" && entry.Name.LastIndexOf('-') >= 0 ? entry.Name.Substring(entry.Name.LastIndexOf('-') + 1) : entry.Name;
+                    candidates.Add(Tuple.Create(source.Item1, version, minecraft));
+                }
+            }
+            var declared = ParseVariablesLoader(variables);
+            if (declared != null && candidates.Count > 0)
+            {
+                var match = candidates.Where(c => c.Item1 == declared.Item1 && c.Item2 == declared.Item2).FirstOrDefault();
+                if (match != null) return match;
+            }
+            if (candidates.Count > 0)
+            {
+                var kinds = candidates.Select(c => c.Item1).Distinct().ToList();
+                if (kinds.Count > 1)
+                {
+                    string hinted = declared != null ? declared.Item1 : combined.IndexOf("neoforge", StringComparison.OrdinalIgnoreCase) >= 0 ? "neoforge" : "forge";
+                    candidates = candidates.Where(c => c.Item1 == hinted).ToList();
+                }
+                Tuple<string, string, string> best = null;
+                foreach (var candidate in candidates)
+                {
+                    try { if (best == null || Form_choix_versions.CompareModVersions(candidate.Item2, best.Item2) > 0) best = candidate; }
+                    catch (InvalidDataException) { }
+                }
+                return best;
+            }
+            return declared;
+        }
+
+        private static string DescribeServerFiles(SftpClient sftp, string root)
+        {
+            try
+            {
+                string libraries = root + "/libraries/net";
+                string found = sftp.Exists(libraries) ? string.Join(",", sftp.ListDirectory(libraries).Where(e => e.IsDirectory && !e.Name.StartsWith(".")).Select(e => e.Name).Take(12)) : AppLanguage.Text("no libraries folder", "pas de dossier libraries");
+                return "libraries/net: " + found;
+            }
+            catch (Exception ex) when (ex is Renci.SshNet.Common.SshException || ex is IOException)
+            {
+                return ex.Message;
+            }
+        }
+
         private static RuntimeInfo DetectRuntimeFromFiles(SftpClient sftp, string root, string launchPath, byte[] launch, string launchText, byte[] log)
         {
             string combined = launchText;
@@ -1657,15 +1731,20 @@ namespace ProjetInfo
             {
                 kind = literal.Item1; loaderVersion = literal.Item2; minecraft = literal.Item3;
             }
-            else if (System.Text.RegularExpressions.Regex.IsMatch(combined, @"(?:unix|win)_args\.txt"))
-            {
-                var detected = AntiCheatInstallation.DetectRuntime(sftp, root, null, null);
-                if (detected == null || (detected.Loader != "forge" && detected.Loader != "neoforge") || detected.LoaderVersion == null || detected.Minecraft == null)
-                    throw new InvalidDataException(AppLanguage.Text("The mod loader installed on the server could not be identified from its files. Start the server once, then stop it and try again.", "Le chargeur de mods installé sur le serveur n’a pas pu être identifié depuis ses fichiers. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
-                kind = detected.Loader; loaderVersion = detected.LoaderVersion; minecraft = detected.Minecraft;
-            }
             else
-                throw new InvalidDataException(AppLanguage.Text("The launch script does not reference a known mod loader. Start the server once, then stop it and try again.", "Le script de lancement ne référence aucun chargeur de mods connu. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
+            {
+                string variables = null;
+                string variablesPath = root + "/variables.txt";
+                if (sftp.Exists(variablesPath) && sftp.GetAttributes(variablesPath).Size <= 64 * 1024)
+                    variables = Encoding.UTF8.GetString(ReadFile(sftp, variablesPath, 64 * 1024));
+                // Un lanceur Fabric sans arguments Forge ne doit pas être confondu avec un chargeur Forge/NeoForge présent dans libraries/.
+                bool fabricLauncher = combined.Contains("fabric-server-launch") && !System.Text.RegularExpressions.Regex.IsMatch(combined, @"(?:unix|win)_args\.txt");
+                var picked = fabricLauncher ? null : PickForgeFamilyLoader(sftp, root, combined, variables);
+                if (picked == null)
+                    throw new InvalidDataException(AppLanguage.Text("The Forge/NeoForge loader could not be identified from the server files (", "Le chargeur Forge/NeoForge n’a pas pu être identifié depuis les fichiers du serveur (") + DescribeServerFiles(sftp, root)
+                        + AppLanguage.Text("). Start the server once, then stop it and try again.", "). Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
+                kind = picked.Item1; loaderVersion = picked.Item2; minecraft = picked.Item3;
+            }
 
             return new RuntimeInfo { Loader = kind, LoaderVersion = loaderVersion, MinecraftVersion = minecraft,
                 LaunchPath = launchPath, LaunchHash = Hash(launch), LogHash = log == null ? null : Hash(log),
