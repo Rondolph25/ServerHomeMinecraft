@@ -154,7 +154,7 @@ namespace ProjetInfo
             var serverCard = new SectionCard(AppLanguage.Text("Server", "Serveur"));
             var performanceCard = new SectionCard(AppLanguage.Text("Performance and diagnosis", "Performances et diagnostic"));
             var accessCard = new SectionCard(AppLanguage.Text("Backups, automation and access", "Sauvegardes, automatisation et accès"));
-            var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 232, ColumnCount = 5, RowCount = 1 };
+            var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 310, ColumnCount = 5, RowCount = 1 };
             cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
             cards.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 16F));
             cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
@@ -302,7 +302,11 @@ namespace ProjetInfo
             serverCard.AddButton(btn_update_modpack);
             serverCard.AddButton(configEditor);
             serverCard.AddButton(serverIcon);
+            var repair = new Button { Text = AppLanguage.Text("Repair the server", "Réparer le serveur") };
+            repair.Click += async (sender, e) => await RepairServerAsync();
+            ProfileSession.Restrict(repair, ProfilePermission.InstallSoftware);
             serverCard.AddButton(bedrock);
+            serverCard.AddButton(repair);
             performanceCard.AddButton(folia);
             performanceCard.AddButton(performance);
             performanceCard.AddButton(crashDiagnosis);
@@ -1285,6 +1289,7 @@ namespace ProjetInfo
             await RunServerActionAsync(async () =>
             {
                 if (!await EnsureTmuxAsync() || IsDisposed || Disposing || !Visible) return false;
+                if (!await OfferRepairBeforeStartAsync() || IsDisposed || Disposing || !Visible) return false;
                 string result = await Task.Run(() => serverSession.Start());
                 if (result == "MANAGED" || result == "EXTERNAL")
                 {
@@ -1306,13 +1311,74 @@ namespace ProjetInfo
                     {
                         ShowRemoteTerminal();
                         terminal_linux.AppendMessage("[ServerHome] " + AppLanguage.Text("The server stopped right after starting. Diagnosis:", "Le serveur s’est arrêté juste après son démarrage. Diagnostic :") + "\n" + diagnosis);
-                        MessageBox.Show(this, AppLanguage.Text("The server stopped right after starting.\n\n", "Le serveur s’est arrêté juste après son démarrage.\n\n") + diagnosis, AppLanguage.Text("Server control", "Contrôle du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(this, AppLanguage.Text("The server stopped right after starting.\n\n", "Le serveur s’est arrêté juste après son démarrage.\n\n") + diagnosis + AppLanguage.Text("\n\nYou can try Advanced options > Repair the server.", "\n\nVous pouvez essayer Options avancées > Réparer le serveur."), AppLanguage.Text("Server control", "Contrôle du serveur"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                     return false;
                 }
                 if (!IsDisposed && Visible) terminal_linux.UpdateServerState("MANAGED");
                 return true;
             }, AppLanguage.Text("Start requested. Check the console to confirm that Minecraft starts successfully.", "Démarrage demandé. Vérifiez dans la console que Minecraft démarre correctement."));
+        }
+
+        private string RemoteServerDirectory()
+        {
+            return "/home/" + Form_connection.Nom_serveur + "/VosServeurs/" + Nom;
+        }
+
+        private bool RunRepairDialog(ServerRepairPlan plan)
+        {
+            using (var dialog = new ServerRepairDialog(RemoteServerDirectory(), plan))
+            {
+                dialog.ShowDialog(this);
+                return dialog.Succeeded;
+            }
+        }
+
+        // Avant chaque démarrage : si des fichiers Forge/NeoForge manquent et qu'on sait les réinstaller, on le propose. Renvoie true si le démarrage peut continuer.
+        private async Task<bool> OfferRepairBeforeStartAsync()
+        {
+            if (HostMode.IsLocal) return true;
+            ServerRepairPlan plan;
+            try { plan = await Task.Run(() => ServerRepair.Inspect(RemoteServerDirectory())); }
+            catch (Exception) { return true; }
+            if (!plan.CanRepair || IsDisposed || Disposing || !Visible) return true;
+            DialogResult answer = MessageBox.Show(this, AppLanguage.Text("This server cannot start as it is.", "Ce serveur ne peut pas démarrer en l’état.") + "\n\n" + ServerRepair.Explain(plan) + "\n\n" + AppLanguage.Text("Repair it now, then start? (No: start anyway.)", "Réparer maintenant puis démarrer ? (Non : démarrer quand même.)"), AppLanguage.Text("Repair the server", "Réparer le serveur"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+            if (answer == DialogResult.Cancel) return false;
+            if (answer == DialogResult.No) return true;
+            return RunRepairDialog(plan);
+        }
+
+        private async Task RepairServerAsync()
+        {
+            string title = AppLanguage.Text("Repair the server", "Réparer le serveur");
+            await RunServerActionAsync(async () =>
+            {
+                if (HostMode.IsLocal)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Server repair is only available when connected to an Ubuntu server.", "La réparation du serveur n’est disponible que connecté à un serveur Ubuntu."), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return false;
+                }
+                string state = await Task.Run(() => serverSession.Status());
+                if (state == "MANAGED" || state == "EXTERNAL")
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Stop the server before repairing it.", "Arrêtez le serveur avant de le réparer."), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return false;
+                }
+                ServerRepairPlan plan = await Task.Run(() => ServerRepair.Inspect(RemoteServerDirectory()));
+                if (!plan.HasProblem)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("No missing start file was found: the launcher and the files it needs are present.", "Aucun fichier de démarrage manquant : le lanceur et les fichiers dont il a besoin sont présents."), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return false;
+                }
+                if (!plan.CanRepair)
+                {
+                    MessageBox.Show(this, AppLanguage.Text("Missing files: ", "Fichiers manquants : ") + string.Join(", ", plan.Missing.Take(5)) + "\n\n" + AppLanguage.Text("The mod loader to reinstall could not be identified, so the repair cannot be automatic.", "Le chargeur de mods à réinstaller n’a pas pu être identifié : la réparation ne peut pas être automatique."), title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+                if (MessageBox.Show(this, ServerRepair.Explain(plan) + "\n\n" + AppLanguage.Text("Repair the server now?", "Réparer le serveur maintenant ?"), title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return false;
+                return RunRepairDialog(plan);
+            }, AppLanguage.Text("Repair completed. You can start the server.", "Réparation terminée. Vous pouvez démarrer le serveur."));
         }
 
         private bool ReportSessionResult(string result)

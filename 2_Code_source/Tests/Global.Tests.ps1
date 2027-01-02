@@ -307,7 +307,7 @@ public static class DialogKiller {
 	[Windows.Forms.Application]::add_ThreadException({ param($s, $e) $threadErrors.Add($e.Exception.GetBaseException().GetType().Name + ': ' + $e.Exception.GetBaseException().Message) })
 	[IO.File]::WriteAllText((Join-Path $serverWindows 'start.bat'), "@echo off`r`njava -Xmx1G -jar server.jar nogui`r`n")
 	$pump = { param($ms) $end = [DateTime]::UtcNow.AddMilliseconds($ms); while ([DateTime]::UtcNow -lt $end) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 25 } }
-	$skip = 'AntiCheatDialog', 'RemoteServerConsole' # nécessitent une session active : couverts par AntiCheat.Tests.ps1
+	$skip = 'AntiCheatDialog', 'RemoteServerConsole', 'ServerRepairDialog' # nécessitent une session active (ServerRepairDialog lance la réparation SSH dès son affichage)
 	$formTypes = $assembly.GetTypes() | Where-Object { [Windows.Forms.Form].IsAssignableFrom($_) -and -not $_.IsAbstract } | Sort-Object Name
 	$layoutWarnings = New-Object Collections.Generic.List[string]
 	foreach ($language in 'en', 'fr') {
