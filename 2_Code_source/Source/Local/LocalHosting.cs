@@ -614,7 +614,7 @@ namespace ProjetInfo
             return "-jar " + jar + " nogui";
         }
 
-        private static async Task RunJavaAsync(string javaExe, string arguments, string directory, Action<string> onLine, TimeSpan timeout, Queue<string> recent)
+        internal static async Task RunJavaAsync(string javaExe, string arguments, string directory, Action<string> onLine, TimeSpan timeout, Queue<string> recent)
         {
             var info = new ProcessStartInfo { FileName = javaExe, Arguments = arguments, WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             LocalJava.Apply(info, javaExe);

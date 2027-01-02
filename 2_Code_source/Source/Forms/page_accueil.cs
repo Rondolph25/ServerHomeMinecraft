@@ -1337,7 +1337,6 @@ namespace ProjetInfo
         // Avant chaque démarrage : si des fichiers Forge/NeoForge manquent et qu'on sait les réinstaller, on le propose. Renvoie true si le démarrage peut continuer.
         private async Task<bool> OfferRepairBeforeStartAsync()
         {
-            if (HostMode.IsLocal) return true;
             ServerRepairPlan plan;
             try { plan = await Task.Run(() => ServerRepair.Inspect(RemoteServerDirectory())); }
             catch (Exception) { return true; }
@@ -1353,11 +1352,6 @@ namespace ProjetInfo
             string title = AppLanguage.Text("Repair the server", "Réparer le serveur");
             await RunServerActionAsync(async () =>
             {
-                if (HostMode.IsLocal)
-                {
-                    MessageBox.Show(this, AppLanguage.Text("Server repair is only available when connected to an Ubuntu server.", "La réparation du serveur n’est disponible que connecté à un serveur Ubuntu."), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return false;
-                }
                 string state = await Task.Run(() => serverSession.Status());
                 if (state == "MANAGED" || state == "EXTERNAL")
                 {
@@ -1942,7 +1936,7 @@ namespace ProjetInfo
         // Lecture seule : explique pourquoi le serveur s'est arrêté juste après le démarrage (lanceur cassé, fichier manquant, Java absent...).
         internal string DiagnoseFailedStart()
         {
-            if (HostMode.IsLocal) return null;
+            if (HostMode.IsLocal) return LocalRepair.Diagnose(HostMode.ToWindows(directory));
             string script = "dir=$(readlink -f -- " + Quote(directory) + ") || exit 1; cd \"$dir\" || exit 1; s=start.sh; [ -f \"$s\" ] || s=run.sh; "
                 + "if [ ! -f \"$s\" ]; then echo '" + AppLanguage.Text("No start.sh or run.sh found", "Aucun start.sh ni run.sh trouvé") + "'; else "
                 + "n=$(tr -cd '\\r' < \"$s\" | wc -c); [ \"$n\" -eq 0 ] || echo '" + AppLanguage.Text("Windows line endings (CRLF) in the launcher", "Fins de ligne Windows (CRLF) dans le lanceur") + "'; "

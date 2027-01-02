@@ -67,6 +67,7 @@ namespace ProjetInfo
         // Lecture seule : aucun fichier n'est modifié.
         internal static ServerRepairPlan Inspect(string directory)
         {
+            if (HostMode.IsLocal) return Parse(LocalRepair.Inspect(HostMode.ToWindows(directory)));
             string output = SshHub.Command(ssh =>
             {
                 using (var command = ssh.CreateCommand(CommandFor("inspect " + Quote(directory))))
@@ -207,6 +208,11 @@ namespace ProjetInfo
         internal static void Repair(string directory, ServerRepairPlan plan, Action<string> progress)
         {
             if (!plan.CanRepair) throw new InvalidOperationException(AppLanguage.Text("This server cannot be repaired automatically.", "Ce serveur ne peut pas être réparé automatiquement."));
+            if (HostMode.IsLocal)
+            {
+                LocalRepair.Repair(HostMode.ToWindows(directory), plan, progress);
+                return;
+            }
             string password = Form_connection.MotDePasseGlobal ?? string.Empty;
             if (password.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0) password = string.Empty;
             string arguments = "repair " + Quote(directory) + " " + Quote(plan.Kind) + " " + Quote(plan.LoaderVersion) + " " + plan.JavaMajor.ToString(CultureInfo.InvariantCulture) + " " + Quote(plan.Installer);

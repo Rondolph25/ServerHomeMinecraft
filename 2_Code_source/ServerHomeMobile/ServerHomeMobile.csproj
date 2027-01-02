@@ -58,6 +58,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Script de réparation partagé avec le logiciel Windows -->
+		<EmbeddedResource Include="..\Scripts\ServerRepair.sh" LogicalName="ServerRepair.sh" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
 		<PackageReference Include="SSH.NET" Version="2026.0.1" />

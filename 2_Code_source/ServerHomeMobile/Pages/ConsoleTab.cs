@@ -82,6 +82,17 @@ public sealed class ConsoleTab : TabView
 
     private async Task StartAsync()
     {
+        // Serveur Forge/NeoForge incomplet (lanceur ou bibliothèques absents) : on propose la réparation au lieu d'un démarrage voué à l'échec.
+        ServerRepairPlan? plan = await Task.Run(() =>
+        {
+            try { return ServerRepair.Inspect(Remote, Control.Directory); }
+            catch { return null; }
+        });
+        if (plan != null && plan.CanRepair)
+        {
+            if (await Ui.Confirm(Owner, "Serveur incomplet", ServerRepair.Explain(plan) + "\n\nOuvrir l'onglet Réparer ?")) await Owner.OpenRepairAsync();
+            return;
+        }
         if (!await Task.Run(Control.HasLauncher)) throw new InvalidOperationException("Aucun script start.sh ou run.sh dans ce serveur.");
         await Task.Run(Control.Start);
         log.Text = "";

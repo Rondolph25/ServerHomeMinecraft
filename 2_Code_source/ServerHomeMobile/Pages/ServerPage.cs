@@ -46,6 +46,7 @@ public sealed class ServerPage : ContentPage
     private readonly ContentView host = new ContentView();
     private readonly HorizontalStackLayout tabBar = new HorizontalStackLayout { Spacing = 8 };
     private readonly List<(TabView Tab, Button Button)> tabs = new List<(TabView, Button)>();
+    private readonly RepairTab repairTab = new RepairTab();
     private TabView? active;
 
     public ServerPage(string name)
@@ -66,6 +67,7 @@ public sealed class ServerPage : ContentPage
         AddTab(new AdminTab());
         AddTab(new ModpackTab());
         AddTab(new DiagnosticTab());
+        AddTab(repairTab);
         AddTab(new BedrockTab());
         AddTab(new PublicAccessTab());
 
@@ -126,6 +128,13 @@ public sealed class ServerPage : ContentPage
         }
         host.Content = tab;
         await tab.ActivateAsync();
+    }
+
+    // Ouvre l'onglet de réparation et lance l'analyse (proposé par la console quand le serveur est incomplet).
+    public async Task OpenRepairAsync()
+    {
+        await ShowAsync(repairTab);
+        await repairTab.AnalyzeNowAsync();
     }
 
     public async Task<ServerInfo> GetInfoAsync(bool refresh = false)

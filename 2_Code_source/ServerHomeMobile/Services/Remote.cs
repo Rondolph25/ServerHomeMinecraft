@@ -148,6 +148,33 @@ public sealed class Remote
         return Run("sudo -S -k -p '' /bin/sh -c " + Sh.Q(script), timeout ?? TimeSpan.FromMinutes(10), password + "\n");
     }
 
+    // Exécute une commande longue en transmettant chaque ligne de sortie ; le mot de passe SSH (pour sudo) est envoyé par l'entrée standard si demandé.
+    public (int ExitCode, string Error) RunStreaming(string script, TimeSpan timeout, bool sendPassword, Action<string> onLine)
+    {
+        if (sendPassword && password.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0) throw new RemoteException("Le mot de passe ne peut pas être utilisé avec sudo.");
+        using var command = Client().CreateCommand(script);
+        command.CommandTimeout = timeout;
+        Task execution = command.ExecuteAsync(CancellationToken.None);
+        if (sendPassword)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(password + "\n");
+            try
+            {
+                using var input = command.CreateInputStream();
+                input.Write(bytes, 0, bytes.Length);
+                input.Flush();
+            }
+            finally { Array.Clear(bytes, 0, bytes.Length); }
+        }
+        using (var reader = new StreamReader(command.OutputStream))
+        {
+            string? line;
+            while ((line = reader.ReadLine()) != null) onLine(line);
+        }
+        execution.GetAwaiter().GetResult();
+        return (command.ExitStatus ?? -1, command.Error ?? "");
+    }
+
     private SftpClient Files()
     {
         lock (gate)
