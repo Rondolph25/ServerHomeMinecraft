@@ -1862,7 +1862,9 @@ namespace ProjetInfo
                 + "for pid in $pids; do cwd=$(readlink -f -- /proc/$pid/cwd 2>/dev/null) || { [ ! -d /proc/$pid ] && continue; echo 'Cannot inspect a Java process.' >&2; exit 1; }; "
                 + "if [ \"$cwd\" = \"$dir\" ]; then echo 'Stop this server before installing the mod.' >&2; exit 1; fi; done; "
                 + "[ \"$(sha256sum -- " + Quote(launchPath) + " | cut -d ' ' -f1)\" = " + Quote(launchHash) + " ] || { echo 'Launch script changed; try again.' >&2; exit 1; }; "
-                + "[ \"$(sha256sum -- \"$dir/logs/latest.log\" | cut -d ' ' -f1)\" = " + Quote(logHash) + " ] || { echo 'Server log changed; try again.' >&2; exit 1; }; "
+                + (logHash == null
+                    ? "[ ! -e \"$dir/logs/latest.log\" ] || { echo 'Server log changed; try again.' >&2; exit 1; }; "
+                    : "[ \"$(sha256sum -- \"$dir/logs/latest.log\" | cut -d ' ' -f1)\" = " + Quote(logHash) + " ] || { echo 'Server log changed; try again.' >&2; exit 1; }; ")
                 + selectionCheck
                 + "ln -- " + Quote(temporaryPath) + " " + Quote(destination) + " || { echo 'Could not install mod; destination may already exist.' >&2; exit 1; }; echo INSTALLED";
             if (Execute(script).Trim() != "INSTALLED") throw new InvalidDataException(AppLanguage.Text("Unexpected mod installation response.", "Réponse inattendue à l’installation du mod."));

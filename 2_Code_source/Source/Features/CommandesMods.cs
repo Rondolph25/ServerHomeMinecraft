@@ -1575,13 +1575,13 @@ namespace ProjetInfo
                 if (!sftp.Exists(launchPath))
                     throw new FileNotFoundException(AppLanguage.Text("No launch script (start.bat/run.bat/start.sh/run.sh) was found in the server folder.", "Aucun script de lancement (start.bat/run.bat/start.sh/run.sh) trouvé dans le dossier du serveur."));
                 string logPath = root + "/logs/latest.log";
-                if (!sftp.Exists(logPath))
-                    throw new InvalidDataException(AppLanguage.Text("No server log found. Start the server once, then stop it and try again.", "Aucun journal du serveur trouvé. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
                 byte[] launch = ReadFile(sftp, launchPath, 1024 * 1024);
-                byte[] log = ReadFile(sftp, logPath, 10 * 1024 * 1024);
                 string launchText = Encoding.UTF8.GetString(launch);
-                var matches = System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(log), @"(?im)^.*ModLauncher running: args \[(?<args>[^\r\n]*)\].*$");
-                if (matches.Count == 0) throw new InvalidDataException(AppLanguage.Text("No Forge/NeoForge startup arguments found. Start the server once, then stop it and try again.", "Aucun argument de démarrage Forge/NeoForge trouvé. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
+                byte[] log = sftp.Exists(logPath) ? ReadFile(sftp, logPath, 10 * 1024 * 1024) : null;
+                var matches = log == null ? null : System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(log), @"(?im)^.*ModLauncher running: args \[(?<args>[^\r\n]*)\].*$");
+                // Serveur jamais démarré (modpack tout juste transféré) ou journal sans arguments : le chargeur se lit dans les fichiers installés.
+                if (matches == null || matches.Count == 0)
+                    return DetectRuntimeFromFiles(sftp, root, launchPath, launch, launchText, log);
                 string args = matches[matches.Count - 1].Groups["args"].Value;
                 var loader = System.Text.RegularExpressions.Regex.Match(args, @"--fml\.(?<kind>neoForgeVersion|forgeVersion),\s*(?<version>[0-9][0-9A-Za-z.+_-]*)");
                 var minecraft = System.Text.RegularExpressions.Regex.Match(args, @"--fml\.mcVersion,\s*(?<version>\d+(?:\.\d+){1,2})\b");
@@ -1614,6 +1614,62 @@ namespace ProjetInfo
                     LaunchPath = launchPath, LaunchHash = Hash(launch), LogHash = Hash(log),
                     LoaderSelectionPath = selectionPath, LoaderSelectionHash = selection == null ? null : Hash(selection) };
             }
+        }
+
+        // Chemin d'arguments Forge/NeoForge cité littéralement par un script de lancement : (chargeur, version du chargeur, version Minecraft, chemin relatif).
+        internal static Tuple<string, string, string, string> ParseLauncherLoader(string text)
+        {
+            var matches = System.Text.RegularExpressions.Regex.Matches(text ?? string.Empty,
+                @"libraries/net/(?<group>minecraftforge/forge|neoforged/neoforge|neoforged/forge)/(?<dir>[0-9][0-9A-Za-z.+_-]*)/(?:unix|win)_args\.txt");
+            if (matches.Count == 0) return null;
+            var match = matches[matches.Count - 1];
+            string directory = match.Groups["dir"].Value, kind = match.Groups["group"].Value == "neoforged/neoforge" ? "neoforge" : "forge";
+            string version = kind == "forge" && directory.LastIndexOf('-') >= 0 ? directory.Substring(directory.LastIndexOf('-') + 1) : directory;
+            string minecraft = Form_choix_versions.InferMinecraftVersionFromLoader(kind, directory);
+            if (minecraft == null) return null;
+            return Tuple.Create(kind, version, minecraft, match.Value);
+        }
+
+        private static RuntimeInfo DetectRuntimeFromFiles(SftpClient sftp, string root, string launchPath, byte[] launch, string launchText, byte[] log)
+        {
+            string combined = launchText;
+            // start.sh généré autour d'un lanceur du modpack (exec bash ./lanceur.sh) : le lanceur référence le chargeur.
+            var wrapped = System.Text.RegularExpressions.Regex.Match(launchText, @"(?m)^\s*exec\s+bash\s+""?\./(?<file>[A-Za-z0-9_. -]+\.sh)""?");
+            if (wrapped.Success)
+            {
+                string wrappedPath = root + "/" + wrapped.Groups["file"].Value;
+                if (sftp.Exists(wrappedPath) && sftp.GetAttributes(wrappedPath).Size <= 1024 * 1024)
+                    combined += "\n" + Encoding.UTF8.GetString(ReadFile(sftp, wrappedPath, 1024 * 1024));
+            }
+            string selectionPath = null;
+            byte[] selection = null;
+            string candidate = root + "/.serverhome-loader-args";
+            if (launchText.Contains("PREFERRED_LOADER_ARGS < .serverhome-loader-args") && sftp.Exists(candidate))
+            {
+                selection = ReadFile(sftp, candidate, 4096);
+                selectionPath = candidate;
+                combined += "\n" + Encoding.UTF8.GetString(selection);
+            }
+
+            string kind, loaderVersion, minecraft;
+            var literal = ParseLauncherLoader(combined);
+            if (literal != null && sftp.Exists(root + "/" + literal.Item4))
+            {
+                kind = literal.Item1; loaderVersion = literal.Item2; minecraft = literal.Item3;
+            }
+            else if (System.Text.RegularExpressions.Regex.IsMatch(combined, @"(?:unix|win)_args\.txt"))
+            {
+                var detected = AntiCheatInstallation.DetectRuntime(sftp, root, null, null);
+                if (detected == null || (detected.Loader != "forge" && detected.Loader != "neoforge") || detected.LoaderVersion == null || detected.Minecraft == null)
+                    throw new InvalidDataException(AppLanguage.Text("The mod loader installed on the server could not be identified from its files. Start the server once, then stop it and try again.", "Le chargeur de mods installé sur le serveur n’a pas pu être identifié depuis ses fichiers. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
+                kind = detected.Loader; loaderVersion = detected.LoaderVersion; minecraft = detected.Minecraft;
+            }
+            else
+                throw new InvalidDataException(AppLanguage.Text("The launch script does not reference a known mod loader. Start the server once, then stop it and try again.", "Le script de lancement ne référence aucun chargeur de mods connu. Démarrez le serveur une fois, puis arrêtez-le et réessayez."));
+
+            return new RuntimeInfo { Loader = kind, LoaderVersion = loaderVersion, MinecraftVersion = minecraft,
+                LaunchPath = launchPath, LaunchHash = Hash(launch), LogHash = log == null ? null : Hash(log),
+                LoaderSelectionPath = selectionPath, LoaderSelectionHash = selection == null ? null : Hash(selection) };
         }
 
         internal static async Task DownloadAsync(ModrinthFile file, string path)

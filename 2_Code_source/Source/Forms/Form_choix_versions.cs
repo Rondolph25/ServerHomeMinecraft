@@ -1165,6 +1165,15 @@ namespace ProjetInfo
                     if (fallback.WindowsInstaller != null)
                         await EnsureWineAsync(fallback.WindowsInstallerIs32Bit);
                 }
+                if (!fabricServerPack)
+                {
+                    // Le bon Java est nécessaire dès l'installateur du chargeur ; le pack Fabric le vérifie déjà dans sa préparation.
+                    string packMinecraft = DetectCustomPackMinecraftVersion(localPath, fallback?.LoaderKind, fallback?.LoaderVersion);
+                    if (packMinecraft == null)
+                        AppendWorkflowMessage(ProjetInfo.AppLanguage.Text("Minecraft version of the pack not found; the Java check was skipped.", "Version Minecraft du pack introuvable ; la vérification de Java est ignorée."));
+                    else if (!await EnsureModpackJavaRuntimeAsync(localPath, packMinecraft))
+                        return false;
+                }
                 if (modpackUpdateMode)
                     await EnsureRemoteServerStoppedAsync();
                 if (HostMode.IsLocal)
@@ -1277,7 +1286,7 @@ namespace ProjetInfo
             }
         }
 
-        private static string InferMinecraftVersionFromLoader(string loaderKind, string loaderVersion)
+        internal static string InferMinecraftVersionFromLoader(string loaderKind, string loaderVersion)
         {
             if (string.IsNullOrWhiteSpace(loaderKind) || string.IsNullOrWhiteSpace(loaderVersion))
                 return null;

@@ -304,7 +304,9 @@ namespace ProjetInfo
                 if (IsServerProcessRunning()) throw new IOException("Stop this server before installing the mod.");
                 CheckHash(launchPath, launchHash, "Launch script changed; try again.");
                 string log = Path.Combine(directory, "logs", "latest.log");
-                if (!File.Exists(log) || !string.Equals(HashFile(log), logHash, StringComparison.OrdinalIgnoreCase)) throw new IOException("Server log changed; try again.");
+                // logHash nul : le serveur n'a jamais démarré, aucun journal ne doit exister.
+                bool logUnchanged = logHash == null ? !File.Exists(log) : File.Exists(log) && string.Equals(HashFile(log), logHash, StringComparison.OrdinalIgnoreCase);
+                if (!logUnchanged) throw new IOException("Server log changed; try again.");
                 if (loaderSelectionPath != null) CheckHash(loaderSelectionPath, loaderSelectionHash, "Loader selection changed; try again.");
                 string target = HostMode.ToWindows(destination);
                 if (File.Exists(target)) throw new IOException("Could not install mod; destination may already exist.");

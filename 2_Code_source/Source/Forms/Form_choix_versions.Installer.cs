@@ -27,6 +27,35 @@ namespace ProjetInfo
             return AdoptableLauncherName.IsMatch(Path.GetFileName(path));
         }
 
+        // Version Minecraft d'un modpack local : manifeste, sinon chargeur choisi, sinon dossier libraries/ d'un serveur déjà installé.
+        private static string DetectCustomPackMinecraftVersion(string localPath, string loaderKind, string loaderVersion)
+        {
+            try
+            {
+                string fromManifest = GetModpackMinecraftVersion(localPath);
+                if (fromManifest != null)
+                    return fromManifest;
+            }
+            catch (IOException) { }
+            catch (InvalidDataException) { }
+            string fromLoader = InferMinecraftVersionFromLoader(loaderKind, loaderVersion);
+            if (fromLoader != null)
+                return fromLoader;
+            foreach (var source in new[] { Tuple.Create("forge", @"libraries\net\minecraftforge\forge"), Tuple.Create("neoforge", @"libraries\net\neoforged\neoforge"), Tuple.Create("forge", @"libraries\net\neoforged\forge") })
+            {
+                string root = Path.Combine(localPath, source.Item2);
+                if (!Directory.Exists(root))
+                    continue;
+                foreach (string name in Directory.GetDirectories(root).Select(Path.GetFileName).OrderByDescending(item => item, StringComparer.Ordinal))
+                {
+                    string inferred = InferMinecraftVersionFromLoader(source.Item1, name);
+                    if (inferred != null)
+                        return inferred;
+                }
+            }
+            return null;
+        }
+
         // Retire les lanceurs (launch.sh, start-server.sh...) de la liste des installateurs : les exécuter démarrerait le serveur pendant 15 minutes puis échouerait.
         private static string[] ExcludeLauncherScripts(IEnumerable<string> scripts)
         {
