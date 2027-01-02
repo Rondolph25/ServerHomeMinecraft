@@ -306,6 +306,7 @@
     </Compile>
     <Compile Include="Source\Features\ServerProfiles.cs" />
     <Compile Include="Source\Features\ServerRegistry.cs" />
+    <Compile Include="Source\Features\ServerRepair.cs" />
     <Compile Include="Source\Features\SetupExtensionsDialog.cs" />
     <Compile Include="Source\Translations\SpanishTranslations.cs" />
     <Compile Include="Source\Features\SshHub.cs" />
@@ -407,6 +408,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="Scripts\ServerBackup.sh" />
+    <None Include="Scripts\ServerRepair.sh" />
     <None Include="ServerHome_TemporaryKey.pfx" />
     <None Include="Tests\Alerts.Tests.ps1" />
     <None Include="Tests\AntiCheat.Tests.ps1" />
